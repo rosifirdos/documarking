@@ -3,6 +3,7 @@
 namespace App\Services\Document;
 
 use App\Services\Document\Docx\DocxWatermarker;
+use App\Services\Document\Pdf\PdfWatermarker;
 use App\Services\Document\ZeroWidth\ZeroWidthPayload;
 use App\Services\Image\Raster;
 use InvalidArgumentException;
@@ -17,9 +18,14 @@ use RuntimeException;
  */
 final class DocumentProtector
 {
+    private const PDF_PAGE_WIDTH = 210.0;
+
+    private const PDF_PAGE_HEIGHT = 297.0;
+
     public function __construct(
         private readonly DocumentRegistry $registry = new DocumentRegistry,
         private readonly DocxWatermarker $docx = new DocxWatermarker,
+        private readonly PdfWatermarker $pdf = new PdfWatermarker,
     ) {}
 
     /**
@@ -40,16 +46,16 @@ final class DocumentProtector
             throw new InvalidArgumentException('Berkas bukan PDF atau DOCX yang dikenali.');
         }
 
-        if ($type !== DocumentType::Docx) {
-            throw new InvalidArgumentException('Watermark PDF belum tersedia. Gunakan dokumen DOCX.');
-        }
-
         $bytes = $this->readFile($path, 'Dokumen');
         $logo = Raster::load($logoPath);
         Raster::guardPixelBudget($logo, (int) config('watermark.max_pixels'));
 
         $logoBytes = $this->readFile($logoPath, 'Logo');
-        $page = $this->docx->pageSize($bytes);
+        $page = match ($type) {
+            DocumentType::Docx => $this->docx->pageSize($bytes),
+            DocumentType::Pdf => ['width' => self::PDF_PAGE_WIDTH, 'height' => self::PDF_PAGE_HEIGHT],
+        };
+
         [$width, $height] = PatternImage::dimensions(
             (float) $page['width'],
             (float) $page['height'],
@@ -73,13 +79,25 @@ final class DocumentProtector
             $meta['recipient'] ?? null,
         );
 
-        $output = $this->docx->apply($bytes, $pattern['png'], $payload, $zeroWidth);
+        $textMarker = null;
 
-        if ($this->docx->readPayload($output)?->docId !== $docId) {
+        $output = match ($type) {
+            DocumentType::Docx => $this->docx->apply($bytes, $pattern['png'], $payload, $zeroWidth),
+            DocumentType::Pdf => $this->pdf->apply($bytes, $pattern['png'], $payload),
+        };
+
+        $stored = match ($type) {
+            DocumentType::Docx => $this->docx->readPayload($output),
+            DocumentType::Pdf => $this->pdf->readPayload($output),
+        };
+
+        if ($stored?->docId !== $docId) {
             throw new RuntimeException('Payload watermark gagal ditanam pada dokumen.');
         }
 
-        $textMarker = $this->docx->readZeroWidth($output);
+        if ($type === DocumentType::Docx) {
+            $textMarker = $this->docx->readZeroWidth($output);
+        }
 
         $record = $this->registry->issue([
             'docId' => $docId,
@@ -103,7 +121,7 @@ final class DocumentProtector
                 'logo' => $payload->logoHash,
             ],
             'zeroWidth' => [
-                'requested' => $zeroWidth,
+                'requested' => $type === DocumentType::Docx && $zeroWidth,
                 'embedded' => $textMarker !== null,
             ],
         ]);
