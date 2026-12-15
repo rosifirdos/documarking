@@ -1,0 +1,78 @@
+(() => {
+  "use strict";
+
+  /* Nama berkas yang dipilih pada dropzone. */
+  document.querySelectorAll("[data-file-input]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const field = input.closest(".field");
+      const label = field ? field.querySelector("[data-file-name]") : null;
+      if (!label) return;
+
+      const file = input.files && input.files[0];
+      label.textContent = file ? `${file.name} · ${Math.max(1, Math.round(file.size / 1024))} KB` : "";
+      label.hidden = !file;
+    });
+  });
+
+  /* Sumber logo: sampel atau unggahan. */
+  const logoRadios = Array.from(document.querySelectorAll("[data-logo-source]"));
+  const logoUploadBlocks = Array.from(document.querySelectorAll("[data-logo-upload]"));
+
+  const syncLogoUpload = () => {
+    const selected = logoRadios.find((radio) => radio.checked);
+    const isUpload = selected ? selected.value === "upload" : false;
+    logoUploadBlocks.forEach((block) => {
+      block.classList.toggle("is-visible", isUpload && block.classList.contains("logo-swatch"));
+      if (block.tagName === "DIV" && !block.classList.contains("logo-swatch")) {
+        block.style.display = isUpload ? "block" : "none";
+      }
+    });
+  };
+
+  logoRadios.forEach((radio) => radio.addEventListener("change", syncLogoUpload));
+  syncLogoUpload();
+
+  /* Skenario serangan: tampilkan parameter yang relevan. */
+  const attackRadios = Array.from(document.querySelectorAll("[data-attack-kind]"));
+  const attackPanels = Array.from(document.querySelectorAll("[data-attack-panel]"));
+
+  const syncAttackPanel = () => {
+    const selected = attackRadios.find((radio) => radio.checked);
+    attackPanels.forEach((panel) => {
+      panel.hidden = !selected || panel.dataset.attackPanel !== selected.value;
+    });
+  };
+
+  attackRadios.forEach((radio) => radio.addEventListener("change", syncAttackPanel));
+  if (attackRadios.length > 0) syncAttackPanel();
+
+  /* Sinkronisasi slider dan input angka. */
+  document.querySelectorAll("[data-range-target]").forEach((range) => {
+    const numberInput = document.getElementById(range.dataset.rangeTarget);
+
+    const syncFromRange = () => {
+      if (numberInput) numberInput.value = range.value;
+    };
+
+    const syncFromNumber = () => {
+      if (numberInput && numberInput.value !== "") range.value = numberInput.value;
+    };
+
+    range.addEventListener("input", syncFromRange);
+    if (numberInput) numberInput.addEventListener("input", syncFromNumber);
+  });
+
+  /* Sumber citra uji: sesi atau unggahan. */
+  const verifyRadios = Array.from(document.querySelectorAll("[data-verify-source]"));
+  const verifyPanels = Array.from(document.querySelectorAll("[data-verify-panel]"));
+
+  const syncVerifySource = () => {
+    const selected = verifyRadios.find((radio) => radio.checked);
+    verifyPanels.forEach((panel) => {
+      panel.style.display = selected && panel.dataset.verifyPanel === selected.value ? "block" : "none";
+    });
+  };
+
+  verifyRadios.forEach((radio) => radio.addEventListener("change", syncVerifySource));
+  if (verifyRadios.length > 0) syncVerifySource();
+})();
