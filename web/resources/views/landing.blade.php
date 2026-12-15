@@ -31,6 +31,7 @@
             <a href="#uji-serangan">Uji Serangan</a>
             <a href="#edukasi">Edukasi HAKI</a>
             <a href="#tentang-metode">Tentang Metode</a>
+            <a href="{{ route('dokumen.lindungi') }}">Dokumen</a>
           </nav>
     
           <a class="btn btn-primary btn-nav" href="{{ route('studio.embed') }}">
@@ -49,6 +50,7 @@
             <a href="#uji-serangan">Uji Serangan</a>
             <a href="#edukasi">Edukasi HAKI</a>
             <a href="#tentang-metode">Tentang Metode</a>
+            <a href="{{ route('dokumen.lindungi') }}">Dokumen</a>
             <a class="btn btn-primary" href="{{ route('studio.embed') }}">Mulai Proteksi</a>
           </nav>
         </div>

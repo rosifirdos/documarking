@@ -37,6 +37,8 @@
                 </a>
             </nav>
 
+            <a class="btn btn-ghost btn-sm" href="{{ route('dokumen.lindungi') }}">Dokumen</a>
+
             @isset($workspace)
                 @if ($workspace->exists('original') || $workspace->exists('embedded'))
                     <form class="reset-form" method="POST" action="{{ route('studio.reset') }}">
