@@ -41,41 +41,112 @@
   /* --------------------------- Demo simulator --------------------------- */
   const previewStage = document.getElementById("preview-stage");
   const previewState = document.getElementById("preview-state");
+  const previewFile = document.getElementById("preview-file");
   const demoButtons = document.querySelectorAll(".demo-btn");
+  const modeButtons = document.querySelectorAll(".mode-btn");
+  const demoViews = document.querySelectorAll("[data-demo-view]");
   const statStatus = document.getElementById("stat-status");
   const statBer = document.getElementById("stat-ber");
+  const statLabelBer = document.getElementById("stat-label-ber");
+  const statLabelExtra = document.getElementById("stat-label-extra");
+  const statExtra = document.getElementById("stat-extra");
+  const panelTitle = document.getElementById("app-panel-title");
+  const panelFile = document.getElementById("app-panel-file");
+  const demoCta = document.getElementById("demo-cta");
+  const demoCtaLabel = document.getElementById("demo-cta-label");
+  const demoNote = document.getElementById("demo-note");
   const floatStatus = document.getElementById("float-status");
   const floatTitle = document.getElementById("float-status-title");
   const floatSub = document.getElementById("float-status-sub");
   const liveRegion = document.getElementById("demo-live");
 
+  const studioUrls = {
+    image: previewStage ? previewStage.dataset.studioImage : "",
+    document: previewStage ? previewStage.dataset.studioDocument : "",
+  };
+
   const DEMO_STATES = {
-    clean: {
-      chip: "ASLI · VERIFIED",
-      status: "VERIFIED",
-      ber: "0.000%",
-      floatTitle: "STATUS: VERIFIED ✓",
-      floatSub: "Keaslian terbukti 100%",
-      bad: false,
-      live: "Pratinjau citra asli: watermark utuh, BER 0 persen, status verified.",
+    image: {
+      clean: {
+        chip: "ASLI · VERIFIED",
+        status: "VERIFIED",
+        ber: "0.000%",
+        extra: "56.12 dB",
+        file: "citra_01.png",
+        panelTitle: "Watermark LSB",
+        panelFile: "logo-verimark.png",
+        ctaLabel: "Buka Studio Citra",
+        note: "Pratinjau demo. Unggah citra Anda di studio untuk hasil nyata.",
+        floatTitle: "STATUS: VERIFIED ✓",
+        floatSub: "Keaslian terbukti 100%",
+        bad: false,
+        live: "Pratinjau citra asli: watermark utuh, BER 0 persen, status verified.",
+      },
+      attacked: {
+        chip: "TERMANIPULASI",
+        status: "TAMPERED",
+        ber: "12.48%",
+        extra: "56.12 dB",
+        file: "citra_01.png",
+        panelTitle: "Watermark LSB",
+        panelFile: "logo-verimark.png",
+        ctaLabel: "Buka Studio Citra",
+        note: "Pratinjau demo. Unggah citra Anda di studio untuk hasil nyata.",
+        floatTitle: "STATUS: TERMANIPULASI",
+        floatSub: "Piksel rusak: 1.204 · BER 12.48%",
+        bad: true,
+        live: "Simulasi serangan: area edit terdeteksi, BER 12,48 persen, status termanipulasi.",
+      },
     },
-    attacked: {
-      chip: "TERMANIPULASI",
-      status: "TAMPERED",
-      ber: "12.48%",
-      floatTitle: "STATUS: TERMANIPULASI",
-      floatSub: "Piksel rusak: 1.204 · BER 12.48%",
-      bad: true,
-      live: "Simulasi serangan: area edit terdeteksi, BER 12,48 persen, status termanipulasi.",
+    document: {
+      clean: {
+        chip: "VERIFIED · HASH COCOK",
+        status: "VERIFIED",
+        ber: "0.000%",
+        extra: "COCOK",
+        file: "kontrak_2026.pdf",
+        panelTitle: "Watermark Dokumen",
+        panelFile: "logo-verimark.png",
+        ctaLabel: "Buka Studio Dokumen",
+        note: "Pratinjau demo. Unggah PDF atau DOCX Anda di studio dokumen.",
+        floatTitle: "STATUS: VERIFIED ✓",
+        floatSub: "Pola utuh & hash registry cocok",
+        bad: false,
+        live: "Pratinjau dokumen asli: watermark utuh, BER 0 persen, hash cocok, status verified.",
+      },
+      attacked: {
+        chip: "TERMANIPULASI",
+        status: "TAMPERED",
+        ber: "8.75%",
+        extra: "BERUBAH",
+        file: "kontrak_2026.pdf",
+        panelTitle: "Watermark Dokumen",
+        panelFile: "logo-verimark.png",
+        ctaLabel: "Buka Studio Dokumen",
+        note: "Pratinjau demo. Unggah PDF atau DOCX Anda di studio dokumen.",
+        floatTitle: "STATUS: TERMANIPULASI",
+        floatSub: "Pola berubah & hash registry tidak cocok",
+        bad: true,
+        live: "Simulasi suntingan dokumen: area edit terdeteksi, BER 8,75 persen, hash berubah, status termanipulasi.",
+      },
     },
   };
 
-  const applyDemoState = (key) => {
-    const state = DEMO_STATES[key];
+  let currentMode = "image";
+  let currentAttack = "clean";
+
+  const applyDemo = () => {
+    const modeState = DEMO_STATES[currentMode];
+    const state = modeState ? modeState[currentAttack] : null;
     if (!state || !previewStage) return;
 
     previewStage.classList.toggle("is-attacked", state.bad);
 
+    demoViews.forEach((view) => {
+      view.hidden = view.dataset.demoView !== currentMode;
+    });
+
+    if (previewFile) previewFile.textContent = state.file;
     if (previewState) {
       const label = previewState.querySelector("span");
       if (label) label.textContent = state.chip;
@@ -85,22 +156,54 @@
       statStatus.classList.toggle("is-bad", state.bad);
       statStatus.classList.toggle("is-good", !state.bad);
     }
+    if (statLabelBer) statLabelBer.textContent = "BER";
     if (statBer) statBer.textContent = state.ber;
+    if (statLabelExtra) statLabelExtra.textContent = currentMode === "document" ? "SHA-256" : "PSNR";
+    if (statExtra) {
+      statExtra.textContent = state.extra;
+      statExtra.classList.toggle("is-bad", state.bad);
+      statExtra.classList.toggle("is-good", !state.bad);
+    }
+    if (panelTitle) panelTitle.textContent = state.panelTitle;
+    if (panelFile) panelFile.textContent = state.panelFile;
+    if (demoCta) {
+      demoCta.href = studioUrls[currentMode] || demoCta.href;
+    }
+    if (demoCtaLabel) demoCtaLabel.textContent = state.ctaLabel;
+    if (demoNote) demoNote.textContent = state.note;
     if (floatStatus) floatStatus.classList.toggle("is-bad", state.bad);
     if (floatTitle) floatTitle.textContent = state.floatTitle;
     if (floatSub) floatSub.textContent = state.floatSub;
     if (liveRegion) liveRegion.textContent = state.live;
 
     demoButtons.forEach((button) => {
-      const active = button.dataset.demo === key;
+      const active = button.dataset.demo === currentAttack;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+
+    modeButtons.forEach((button) => {
+      const active = button.dataset.mode === currentMode;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
   };
 
   demoButtons.forEach((button) => {
-    button.addEventListener("click", () => applyDemoState(button.dataset.demo));
+    button.addEventListener("click", () => {
+      currentAttack = button.dataset.demo === "attacked" ? "attacked" : "clean";
+      applyDemo();
+    });
   });
+
+  modeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      currentMode = button.dataset.mode === "document" ? "document" : "image";
+      applyDemo();
+    });
+  });
+
+  applyDemo();
 
   /* --------------------------- Scroll reveal --------------------------- */
   const revealItems = Array.from(document.querySelectorAll(".reveal"));
