@@ -98,6 +98,17 @@ final class DocxWatermarker
     }
 
     /**
+     * Ambil kembali PNG pola watermark dari media paket DOCX.
+     */
+    public function readPatternPng(string $bytes, string $docId): ?string
+    {
+        $files = $this->readPackage($bytes);
+        $name = 'word/media/verimark-pattern-'.$docId.'.png';
+
+        return $files[$name] ?? null;
+    }
+
+    /**
      * Baca penanda teks zero-width dari bagian document.xml.
      */
     public function readZeroWidth(string $bytes): ?ZeroWidthPayload
