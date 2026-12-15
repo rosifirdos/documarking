@@ -497,6 +497,17 @@ body.studio {
   box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.1);
 }
 
+.choice:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.choice:has(input:disabled):hover {
+  border-color: rgba(21, 50, 75, 0.14);
+  background: #fff;
+  box-shadow: none;
+}
+
 .logo-swatch {
   display: none;
   align-items: center;

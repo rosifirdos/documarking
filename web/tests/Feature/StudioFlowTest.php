@@ -160,10 +160,74 @@ class StudioFlowTest extends TestCase
         ])->assertSessionHasErrors('image');
     }
 
-    public function test_studio_steps_redirect_when_prerequisites_missing(): void
+    public function test_studio_steps_open_without_prior_steps(): void
     {
-        $this->get(route('studio.attack'))->assertRedirect(route('studio.embed'));
-        $this->get(route('studio.verify'))->assertRedirect(route('studio.embed'));
+        $this->get(route('studio.attack'))
+            ->assertOk()
+            ->assertSee('Unggah citra', false);
+
+        $this->get(route('studio.verify'))
+            ->assertOk()
+            ->assertSee('Unggah logo', false);
+    }
+
+    public function test_attack_works_on_uploaded_image_with_uploaded_logo(): void
+    {
+        $this->embedSample();
+        $bytes = (string) $this->workspace()->get('embedded');
+
+        $this->freshVisitor();
+
+        $this->post(route('studio.attack.store'), [
+            'kind' => 'deletion',
+            'image_source' => 'upload',
+            'image' => $this->pngUpload('watermarked.png', $bytes),
+            'reference_source' => 'logo',
+            'logo' => $this->sampleLogo(),
+        ])->assertRedirect(route('studio.attack'));
+
+        $workspace = $this->workspace();
+        $state = $workspace->state();
+
+        $this->assertTrue($workspace->exists('attacked'));
+        $this->assertTrue($workspace->exists('mask'));
+        $this->assertTrue($state['image']['imported']);
+        $this->assertSame(200, $state['image']['width']);
+        $this->assertSame(160, $state['image']['height']);
+        $this->assertGreaterThan(0.0, $state['attack']['ber']);
+    }
+
+    public function test_verify_works_standalone_with_uploaded_image_and_logo(): void
+    {
+        $this->embedSample();
+        $bytes = (string) $this->workspace()->get('embedded');
+
+        $this->freshVisitor();
+
+        $this->post(route('studio.verify.store'), [
+            'source' => 'upload',
+            'image' => $this->pngUpload('watermarked.png', $bytes),
+            'reference_source' => 'logo',
+            'logo' => $this->sampleLogo(),
+        ])->assertRedirect(route('studio.verify'));
+
+        $workspace = $this->workspace();
+        $verification = $workspace->state()['verification'];
+
+        $this->assertSame('VERIFIED', $verification['status']);
+        $this->assertSame(0, $verification['tampered_pixels']);
+        $this->assertSame('Pola dari logo unggahan', $verification['reference']);
+        $this->assertTrue($workspace->exists('test-reference'));
+    }
+
+    public function test_standalone_verify_rejects_oversized_image(): void
+    {
+        $this->post(route('studio.verify.store'), [
+            'source' => 'upload',
+            'image' => UploadedFile::fake()->image('besar.png', 2400, 2000),
+            'reference_source' => 'logo',
+            'logo' => $this->sampleLogo(),
+        ])->assertSessionHasErrors('image');
     }
 
     public function test_reset_clears_the_workspace(): void
@@ -182,6 +246,31 @@ class StudioFlowTest extends TestCase
             'image' => UploadedFile::fake()->image('bukti.png', 200, 160),
             'logo_source' => 'sample',
         ])->assertRedirect(route('studio.embed'));
+    }
+
+    /**
+     * Pindah ke sesi baru tanpa artefak apa pun, seperti pengunjung lain.
+     */
+    private function freshVisitor(): void
+    {
+        $this->sessionId = Str::random(40);
+        $this->withUnencryptedCookie(config('session.cookie'), $this->sessionId);
+    }
+
+    /**
+     * Unggahan PNG dari byte nyata (mis. hasil unduhan langkah 1).
+     */
+    private function pngUpload(string $name, string $bytes): UploadedFile
+    {
+        $path = storage_path('app/testing-'.$name);
+        file_put_contents($path, $bytes);
+
+        return new UploadedFile($path, $name, 'image/png', null, true);
+    }
+
+    private function sampleLogo(): UploadedFile
+    {
+        return new UploadedFile((string) config('watermark.sample_logo'), 'logo.png', 'image/png', null, true);
     }
 
     private function workspace(): StudioWorkspace

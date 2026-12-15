@@ -21,8 +21,13 @@ Aplikasi Laravel memiliki satu halaman landing dan tiga langkah studio:
 | :--- | :--- |
 | **`/`** | Landing page kampanye edukasi HAKI; tombol aksi menuju studio. |
 | **`/studio`** | Unggah citra + logo → tiling & sisip LSB → pratinjau berdampingan + PSNR → unduh `.png`. |
-| **`/studio/serangan`** | Pakai citra dari sesi → pilih deletion / insertion / brightness / noise → lihat BER & tamper map. |
-| **`/studio/verifikasi`** | Pilih citra dari sesi atau unggah → status **ASLI / TERMANIPULASI**, BER, overlay, dan perbandingan watermark. |
+| **`/studio/serangan`** | Citra dari sesi **atau unggahan sendiri** + logo → pilih deletion / insertion / brightness / noise → lihat BER & tamper map. |
+| **`/studio/verifikasi`** | Citra dari sesi **atau unggahan sendiri** + logo → status **ASLI / TERMANIPULASI**, BER, overlay, dan perbandingan watermark. |
+
+Ketiga langkah dapat dipakai **tanpa urutan**. Langkah 2 dan 3 menerima citra ber-watermark
+dan logo watermark secara langsung; pola referensi dibentuk ulang dari logo (deterministik,
+hasilnya identik dengan langkah 1). Bila langkah 1 sudah dijalankan, hasilnya tetap tersedia
+sebagai pilihan "dari sesi".
 
 Artefak antar-langkah disimpan sebagai PNG di `storage/app/workspace/{sesi}/`, sehingga
 alur tetap konsisten meskipun halaman dimuat ulang. Pola referensi disimpan sebagai

@@ -14,6 +14,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Anggaran piksel untuk citra impor
+    |--------------------------------------------------------------------------
+    | Langkah 2 dan 3 menerima citra ber-watermark yang sudah jadi. Citra
+    | seperti itu tidak boleh diperkecil lagi karena penskalaan merusak bit
+    | LSB, jadi ukurannya dibatasi agar pemrosesan tetap aman.
+    */
+    'max_pixels' => (int) env('WATERMARK_MAX_PIXELS', 4_000_000),
+
+    /*
+    |--------------------------------------------------------------------------
     | Logo watermark bawaan
     |--------------------------------------------------------------------------
     */

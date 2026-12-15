@@ -75,4 +75,26 @@
 
   verifyRadios.forEach((radio) => radio.addEventListener("change", syncVerifySource));
   if (verifyRadios.length > 0) syncVerifySource();
+
+  /* Panel yang mengikuti pilihan radio: sumber citra & referensi langkah 2/3. */
+  const bindPanels = (radioSelector, panelSelector, key) => {
+    const radios = Array.from(document.querySelectorAll(radioSelector));
+    const panels = Array.from(document.querySelectorAll(panelSelector));
+
+    if (radios.length === 0) return;
+
+    const sync = () => {
+      const selected = radios.find((radio) => radio.checked);
+      panels.forEach((panel) => {
+        panel.style.display = selected && panel.dataset[key] === selected.value ? "block" : "none";
+      });
+    };
+
+    radios.forEach((radio) => radio.addEventListener("change", sync));
+    sync();
+  };
+
+  bindPanels("[data-attack-image-source]", "[data-attack-source]", "attackSource");
+  bindPanels("[data-attack-reference]", "[data-attack-reference-panel]", "attackReferencePanel");
+  bindPanels("[data-verify-reference]", "[data-verify-reference-panel]", "verifyReferencePanel");
 })();
