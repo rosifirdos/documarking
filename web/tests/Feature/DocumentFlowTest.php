@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Document\DocumentRegistry;
 use App\Services\Document\DocumentWorkspace;
+use App\Services\Document\PatternImage;
 use App\Services\Document\Pdf\PdfWatermarker;
 use DOMDocument;
 use DOMXPath;
@@ -196,6 +197,39 @@ class DocumentFlowTest extends TestCase
         $this->assertSame('TAMPERED', $verification['status']);
         $this->assertSame('INTACT', $verification['watermark']['status']);
         $this->assertSame('MISMATCH', $verification['file']['status']);
+    }
+
+    public function test_tampered_pattern_creates_tamper_map_artifact(): void
+    {
+        $this->protectDocx();
+
+        $workspace = $this->workspace();
+        $state = $workspace->state();
+        $entries = DocxFixture::entries((string) $workspace->get('protected'));
+        $mediaName = 'word/media/verimark-pattern-'.$state['document']['doc_id'].'.png';
+        $extracted = PatternImage::bitsFromPng($entries[$mediaName]);
+        $bits = $extracted['bits'];
+        $bits[0] = $bits[0] === "\0" ? "\1" : "\0";
+        $entries[$mediaName] = PatternImage::pngFromBits(
+            $bits,
+            $extracted['width'],
+            $extracted['height'],
+        );
+        $workspace->put('protected', DocxFixture::zip($entries), 'docx');
+
+        $this->post(route('dokumen.verifikasi.store'), [
+            'source' => 'session',
+            'from' => 'protected',
+            'logo_source' => 'session',
+        ])->assertRedirect(route('dokumen.verifikasi'));
+
+        $verification = $workspace->state()['verification'];
+
+        $this->assertSame('TAMPERED', $verification['status']);
+        $this->assertSame('DAMAGED', $verification['watermark']['status']);
+        $this->assertSame(1, $verification['watermark']['tampered_bits']);
+        $this->assertTrue($workspace->has('tamper'));
+        $this->get(route('dokumen.file', ['artifact' => 'tamper']))->assertOk();
     }
 
     public function test_verify_with_different_logo_marks_watermark_damaged(): void

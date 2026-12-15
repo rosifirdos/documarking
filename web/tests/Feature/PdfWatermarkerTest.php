@@ -73,6 +73,22 @@ class PdfWatermarkerTest extends TestCase
         $this->assertNull((new PdfWatermarker)->readPayload($bytes));
     }
 
+    public function test_apply_rejects_encrypted_pdf_with_clear_message(): void
+    {
+        $pdf = new \TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf->SetPrintHeader(false);
+        $pdf->SetPrintFooter(false);
+        $pdf->AddPage();
+        $pdf->SetFont('helvetica', '', 12);
+        $pdf->Write(6, 'Dokumen terenkripsi.');
+        $pdf->SetProtection(['print'], '', 'pemilik-rahasia');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('PDF tidak dapat diproses. Pastikan berkas tidak terenkripsi dan tidak rusak.');
+
+        (new PdfWatermarker)->apply($pdf->getPDFData(), $this->patternPng(), $this->payload());
+    }
+
     private function patternPng(): string
     {
         $logo = imagecreatetruecolor(40, 40);

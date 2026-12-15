@@ -1,14 +1,17 @@
 # VeriMark — Arsip Dokumen &amp; Bukti Digital Berbasis Fragile Watermarking (LSB)
 
-Aplikasi web untuk menjaga **integritas dan keaslian citra digital** dengan *invisible fragile
-watermarking* berbasis **Least Significant Bit (LSB)** pada ranah spasial. VeriMark menyisipkan
-logo watermark ke bit LSB kanal merah, menyimulasikan manipulasi, lalu memetakan lokasi
-kerusakan watermark (*tamper localization*).
+Aplikasi web untuk menjaga **integritas dan keaslian citra digital serta dokumen PDF/DOCX**.
+Pada citra, VeriMark memakai *invisible fragile watermarking* berbasis **Least Significant Bit
+(LSB)** pada ranah spasial: logo watermark disisipkan ke bit LSB kanal merah, manipulasi
+disimulasikan, lalu lokasi kerusakan dipetakan (*tamper localization*). Pada dokumen, logo yang
+sama dirender sebagai **lapisan pola transparan (alpha 0)** di dalam PDF/DOCX dan dilengkapi
+**penanda teks zero-width** pada DOCX untuk melacak kebocoran, dengan **registry JSON** sebagai
+acuan hash keaslian.
 
-Landing page dan studio berjalan pada **satu origin** (Laravel), tanpa database, dan seluruh
-pemrosesan citra terjadi di server aplikasi sendiri.
+Landing page, studio citra, dan studio dokumen berjalan pada **satu origin** (Laravel), tanpa
+database, dan seluruh pemrosesan terjadi di server aplikasi sendiri.
 
-> Dokumen acuan: [`PRD.md`](PRD.md) · Desain antarmuka: [`DESIGN.md`](DESIGN.md) · Catatan migrasi & benchmark: [`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md)
+> Dokumen acuan: [`PRD.md`](PRD.md) · Desain antarmuka: [`DESIGN.md`](DESIGN.md) · Catatan migrasi & benchmark citra: [`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md) · Rencana fitur dokumen: [`IMPLEMENTATION_PLAN_DOKUMEN.md`](IMPLEMENTATION_PLAN_DOKUMEN.md)
 
 ## Daftar Isi
 
@@ -17,6 +20,7 @@ pemrosesan citra terjadi di server aplikasi sendiri.
 - [Fitur Utama](#fitur-utama)
 - [Antarmuka & Rute](#antarmuka--rute)
 - [Mode Mandiri (tanpa urutan)](#mode-mandiri-tanpa-urutan)
+- [Perlindungan Dokumen (PDF & DOCX)](#perlindungan-dokumen-pdf--docx)
 - [Berkas Contoh (`file-uji/`)](#berkas-contoh-file-uji)
 - [Struktur Proyek](#struktur-proyek)
 - [Menjalankan](#menjalankan)
@@ -32,13 +36,14 @@ pemrosesan citra terjadi di server aplikasi sendiri.
 
 | Aspek | Keterangan |
 | :--- | :--- |
-| Bidang | Fragile watermarking LSB, tamper detection & localization |
+| Bidang | Fragile watermarking LSB (citra), watermark tak terlihat & pelacakan zero-width (dokumen) |
 | Bahasa / framework | PHP 8.4 · Laravel 13.46 · Blade |
 | Pemrosesan citra | GD 2.1 (PNG lossless, tanpa driver eksternal) |
-| Basis data | Tidak ada — sesi `file`, cache `file`, artefak PNG + JSON per sesi |
-| Format masukan | PNG, JPG/JPEG, BMP, WebP |
-| Format keluaran | PNG (wajib lossless) |
-| Ambang verifikasi | **BER 0% = utuh**; satu bit berubah = termanipulasi |
+| Pemrosesan dokumen | FPDI ^2.6 + TCPDF (PDF), ZipArchive + DOMDocument (DOCX) |
+| Basis data | Tidak ada — sesi `file`, cache `file`, artefak per sesi + registry JSON |
+| Format masukan | Citra: PNG, JPG/JPEG, BMP, WebP · Dokumen: PDF, DOCX |
+| Format keluaran | Citra: PNG (wajib lossless) · Dokumen: PDF/DOCX terlindungi |
+| Ambang verifikasi | **BER 0% + hash cocok = VERIFIED**; pola berubah/hash tidak cocok = TAMPERED |
 
 ## Cara Kerja
 
@@ -66,7 +71,12 @@ atau crop sekecil apa pun akan terdeteksi sebagai manipulasi.
 | **Tamper Map** | Overlay merah pada piksel rusak + mask biner mentah + watermark terekstrak |
 | **Mode mandiri** | Langkah 2 dan 3 dapat dipakai langsung dengan unggahan citra + logo sendiri |
 | **Status proses** | Tombol eksekusi terkunci, spinner, dan keterangan "sedang diproses" saat formulir dikirim |
-| **Tanpa database** | Sesi, cache, dan artefak berbasis berkas; pembersihan otomatis setelah 24 jam |
+| **Perlindungan dokumen** | Watermark logo tak terlihat (pola transparan) pada PDF & DOCX + payload pola di metadata |
+| **Penanda teks DOCX** | Zero-width characters (`U+200B`/`U+200C`) dengan frame ber-SYNC, CRC16, dan voting mayoritas |
+| **Verifikasi dokumen** | Dua indikator terpisah: BER pola watermark + SHA-256 berkas terhadap registry (`VERIFIED`/`TAMPERED`/`UNREGISTERED`) |
+| **Pelacakan kebocoran** | Tempel teks atau unggah DOCX untuk membaca `docId`, penerima, dan waktu terbit dari penanda zero-width |
+| **Registry JSON** | Satu record per `docId` di `storage/app/document-registry/`, tanpa database |
+| **Tanpa database** | Sesi, cache, artefak berbasis berkas; artefak sesi dibersihkan otomatis setelah 24 jam |
 
 ## Antarmuka & Rute
 
@@ -86,6 +96,20 @@ atau crop sekecil apa pun akan terdeteksi sebagai manipulasi.
 Halaman studio memakai *stepper* tiga langkah, panel formulir di kiri, dan panel hasil di kanan.
 Tata letak diuji pada lebar 1440, 768, dan 390 px tanpa overflow.
 
+Rute studio dokumen (tautan **Dokumen** tersedia di landing page dan header studio):
+
+| Metode | URI | Nama rute | Handler | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| GET | `/dokumen` | `dokumen.lindungi` | `DocumentController@index` | Formulir lindungi PDF/DOCX + hasil sesi |
+| POST | `/dokumen/lindungi` | `dokumen.lindungi.store` | `DocumentController@store` | Sisipkan watermark, terbitkan registry, simpan artefak |
+| GET | `/dokumen/verifikasi` | `dokumen.verifikasi` | `DocumentVerifyController@index` | Formulir & hasil verifikasi dokumen |
+| POST | `/dokumen/verifikasi` | `dokumen.verifikasi.store` | `DocumentVerifyController@store` | Hitung BER, tamper map, cocokkan hash registry |
+| GET | `/dokumen/lacak` | `dokumen.lacak` | `DocumentLeakTraceController@index` | Formulir pelacakan kebocoran |
+| POST | `/dokumen/lacak` | `dokumen.lacak.store` | `DocumentLeakTraceController@store` | Ekstrak zero-width dari teks/DOCX lalu cocokkan registry |
+| GET | `/dokumen/berkas/{artifact}` | `dokumen.file` | `DocumentFileController@show` | Tampilkan artefak sesi dokumen |
+| GET | `/dokumen/berkas/{artifact}/unduh` | `dokumen.file.download` | `DocumentFileController@download` | Unduh dokumen terlindungi/artefak |
+| POST | `/dokumen/reset` | `dokumen.reset` | `DocumentController@reset` | Kosongkan ruang kerja dokumen sesi |
+
 ## Mode Mandiri (tanpa urutan)
 
 Ketiga langkah dapat dibuka dan dipakai **tanpa harus urut dari langkah 1**.
@@ -103,6 +127,61 @@ Ketiga langkah dapat dibuka dan dipakai **tanpa harus urut dari langkah 1**.
 Konsekuensi yang disengaja: pola dibentuk dari logo, jadi logo yang berbeda dari saat
 penyisipan akan menghasilkan `TAMPERED` — sistem tidak dapat membedakan "logo salah" dari
 "citra diubah" tanpa referensi asli.
+
+## Perlindungan Dokumen (PDF & DOCX)
+
+Fitur dokumen memakai logo yang **sama** dengan fitur citra. Pola logo dibentuk dengan
+`Watermark::pattern()` (Otsu + tiling), dirender menjadi PNG RGBA dengan **alpha 0**, lalu
+disimpan di dalam berkas bersama payload (`docId`, dimensi pola, hash pola, sidik jari logo,
+waktu terbit, pemilik, penerima). Payload ini menjadi referensi verifikasi dan mapping penerima.
+
+| Lapis | Media | Ikut saat teks disalin | Fungsi |
+| :--- | :--- | :--- | :--- |
+| Pola logo transparan | Gambar di halaman/header (alpha 0) | ❌ | Watermark tak terlihat, BER, tamper map |
+| Zero-width text (DOCX) | Karakter tak terlihat di antara kata | ✅ | Pelacakan kebocoran (`docId` + penerima) |
+| Registry JSON | Server | — | Otoritas hash & pemetaan penerima |
+
+### Alur pengguna
+
+1. **Lindungi** (`/dokumen`) — unggah PDF/DOCX + logo sampel/unggahan + data pemilik/penerima.
+   Pola logo dibentuk sekali per dokumen, lalu:
+   - **DOCX**: PNG pola masuk ke `word/media/verimark-pattern-{docId}.png` dan header default
+     sebagai anchor `behindDoc="1"` dengan `<a:alphaModFix amt="0"/>`; `docProps/custom.xml`
+     menyimpan `verimarkDocId`, pemilik, penerima, waktu terbit, dan dimensi pola; karakter
+     zero-width disisipkan di teks `word/document.xml`.
+   - **PDF**: setiap halaman diimpor ulang dengan FPDI, ditimpa gambar pola transparan, lalu
+     payload & metadata ditulis ke XMP dan pola dilampirkan sebagai embedded file.
+   - Hash `SHA-256` berkas final disimpan di registry, lalu dokumen terlindungi dapat diunduh.
+2. **Verifikasi** (`/dokumen/verifikasi`) — pakai dokumen dari sesi atau unggah ulang beserta
+   logo yang sama. Payload diekstrak, pola dibentuk ulang dari logo, lalu dihitung **BER** dan
+   peta kerusakan (tamper map). Hash berkas dibandingkan dengan registry. UI menampilkan dua
+   indikator terpisah: kondisi pola watermark dan integritas berkas.
+3. **Lacak** (`/dokumen/lacak`) — tempel teks hasil salinan atau unggah DOCX. Karakter
+   zero-width diekstrak, frame `[SYNC 16][VER 4][LEN 8][PAYLOAD n][CRC16]` didekode dengan
+   voting mayoritas, lalu `docId` dicocokkan dengan registry untuk menampilkan penerima dan
+   waktu terbit.
+
+### Status verifikasi
+
+| Kondisi | Status |
+| :--- | :--- |
+| Pola logo utuh (BER 0%) + hash cocok | `VERIFIED` |
+| Pola berubah atau hash tidak cocok | `TAMPERED` |
+| Payload/pola tidak ditemukan | `UNREGISTERED` |
+
+Payload zero-width memuat `docId` (8 B, base32), `recipientHash` (6 B), `issuedAt` (4 B, menit
+Unix), dan `logoFingerprint` (4 B dari SHA-256 logo). Satu bit dipetakan ke satu karakter:
+`U+200B` = 0, `U+200C` = 1. Frame diulang sepanjang teks agar potongan teks mana pun masih bisa
+didekode.
+
+### Batasan format
+
+- **PDF**: maksimal 200 halaman / 25 MB. PDF terenkripsi dan xref terkompresi ditolak dengan
+  pesan jelas. Karena halaman diimpor ulang oleh FPDI, form, annotation, link, dan tagged PDF
+  tidak dipertahankan. Zero-width untuk PDF belum tersedia (fase lanjutan).
+- **DOCX**: paket ZIP dibatasi (5000 entry, 50 MB per-entry, 200 MB total uncompressed) untuk
+  mencegah zip-bomb; hanya entry yang dikenal dibaca dan tidak pernah diekstrak ke disk. XML
+  diparse dengan `DOMDocument` + `LIBXML_NONET`.
 
 ## Berkas Contoh (`file-uji/`)
 
@@ -127,31 +206,40 @@ Contoh pemakaian:
 documarking/
 ├── web/                              # aplikasi Laravel
 │   ├── app/
-│   │   ├── Http/Controllers/         # Landing, Embed, Attack, Verify, File, Studio
+│   │   ├── Http/Controllers/         # Landing, Embed, Attack, Verify, File, Studio, Document*
 │   │   └── Services/
-│   │       ├── StudioWorkspace.php   # artefak + state.json per sesi
-│   │       └── Image/
-│   │           ├── Raster.php        # muat/simpan GD, batas piksel, resize
-│   │           ├── Otsu.php          # ambang biner logo
-│   │           ├── Watermark.php     # pattern(), embed(), extract()
-│   │           ├── Attacks.php       # empat skenario manipulasi
-│   │           ├── Verifier.php      # verify(), overlay(), mask()
-│   │           └── Metrics.php       # PSNR, BER
-│   ├── config/watermark.php          # batas pemrosesan, TTL, logo sampel
-│   ├── resources/views/              # landing + layout + 3 halaman studio
+│   │       ├── StudioWorkspace.php   # artefak citra + state.json per sesi
+│   │       ├── Image/                # Raster, Otsu, Watermark, Attacks, Verifier, Metrics
+│   │       └── Document/             # watermark PDF & DOCX
+│   │           ├── DocumentType.php      # enum Pdf|Docx + deteksi magic/mime
+│   │           ├── DocumentValidator.php # ukuran, tipe, batas ZIP (anti zip-bomb)
+│   │           ├── DocumentWorkspace.php # artefak dokumen per sesi
+│   │           ├── DocumentProtector.php # orkestrator penyisipan
+│   │           ├── DocumentVerifier.php  # BER, tamper map, hash registry
+│   │           ├── DocumentRegistry.php  # record JSON per docId
+│   │           ├── PatternPayload.php    # encode/decode payload pola
+│   │           ├── PatternImage.php      # pola → PNG transparan alpha 0
+│   │           ├── Docx/DocxWatermarker.php  # header transparan + custom props
+│   │           ├── Pdf/PdfWatermarker.php    # FPDI + TCPDF + XMP + embedded file
+│   │           └── ZeroWidth/               # codec, payload, penyisip teks
+│   ├── config/{watermark,document}.php
+│   ├── resources/views/              # landing, layout, studio, dokumen (lindungi/verifikasi/lacak)
 │   ├── public/{css,js,assets}/       # landing.css, studio.css, landing.js, studio.js
 │   ├── routes/web.php
-│   └── tests/Feature/StudioFlowTest.php
+│   └── tests/{Unit,Feature}/         # tes citra + dokumen
 ├── file-uji/                         # bahan uji: foto truk + logo
 ├── docs/                             # arsip laporan & screenshot versi Python
 ├── PRD.md · DESIGN.md                # produk & desain
+├── IMPLEMENTATION_PLAN_DOKUMEN.md    # rencana & arsitektur fitur dokumen
 ├── IMPLEMENTATION_PLAN.md            # rencana versi Python (arsip)
-└── IMPLEMENTATION_PLAN_LARAVEL.md    # catatan migrasi + benchmark
+└── IMPLEMENTATION_PLAN_LARAVEL.md    # catatan migrasi + benchmark citra
 ```
 
 ## Menjalankan
 
-Butuh **PHP 8.4+** dengan ekstensi **GD** (dukungan PNG/JPEG/WebP/BMP), serta **Composer**.
+Butuh **PHP 8.4+** dengan ekstensi **GD** (dukungan PNG/JPEG/WebP/BMP), **ZipArchive**,
+**DOM**, serta **Composer**. Dependensi dokumen (`tecnickcom/tcpdf` dan `setasign/fpdi`)
+terpasang otomatis lewat `composer install`.
 
 ```bash
 cd web
@@ -185,9 +273,32 @@ Nilai tetap di config:
 | `workspace_ttl_hours` | 24 | Umur ruang kerja sebelum dibersihkan |
 | `overlay_alpha` | 0.4 | Kepekatan overlay tamper map |
 
+Nilai dokumen diatur di [`web/config/document.php`](web/config/document.php), juga dapat
+ditimpa lewat `.env`:
+
+| Variabel | Default | Fungsi |
+| :--- | :--- | :--- |
+| `DOCUMENT_MAX_BYTES` | `26214400` (25 MB) | Batas ukuran unggahan PDF/DOCX |
+| `DOCUMENT_MAX_PAGES` | `200` | Batas jumlah halaman PDF |
+| `DOCUMENT_PATTERN_EDGE` | `800` | Sisi terpanjang pola logo yang dirender |
+
+Nilai tetap di config dokumen:
+
+| Kunci | Nilai | Fungsi |
+| :--- | :--- | :--- |
+| `max_zip_entries` | 5000 | Batas jumlah entry ZIP DOCX |
+| `max_zip_entry_bytes` | 50 MB | Batas ukuran satu entry setelah dekompresi |
+| `max_zip_uncompressed_bytes` | 200 MB | Batas total ukuran tidak terkompresi |
+| `sample_logo` | `public/assets/sample-logo.png` | Logo bawaan |
+| `workspace_ttl_hours` | 24 | Umur ruang kerja dokumen sebelum dibersihkan |
+| `workspace_path` | `storage/app/document-workspace` | Lokasi artefak sesi dokumen |
+| `registry_path` | `storage/app/document-registry` | Lokasi record registry permanen |
+
 ## Penyimpanan Artefak
 
-Semua hasil disimpan di `storage/app/workspace/{kunci-sesi}/`:
+### Citra
+
+Semua hasil citra disimpan di `storage/app/workspace/{kunci-sesi}/`:
 
 | Berkas | Isi |
 | :--- | :--- |
@@ -206,11 +317,45 @@ Direktori sesi memakai ID sesi yang disanitasi; nama artefak divalidasi daftar p
 `FileController` hanya melayani workspace milik sesi pemanggil. Ruang kerja yang lebih tua dari
 24 jam dibersihkan otomatis setiap kali workspace dibuka.
 
+### Dokumen
+
+Artefak sesi dokumen disimpan terpisah di `storage/app/document-workspace/{kunci-sesi}/`:
+
+| Berkas | Isi |
+| :--- | :--- |
+| `source.{pdf\|docx}` | Dokumen asli yang diunggah |
+| `protected.{pdf\|docx}` | Dokumen terlindungi siap diunduh |
+| `pattern.png` | Visualisasi pola watermark |
+| `logo.{png\|jpg\|jpeg\|webp\|bmp}` | Logo watermark yang dipakai sesi |
+| `tamper.png` | Tamper map bila pola watermark rusak |
+| `state.json` | Metadata dokumen, hasil verifikasi, dan hasil pelacakan |
+
+Record registry bersifat **permanen** di `storage/app/document-registry/{docId}.json` (tidak
+ikut dibersihkan TTL sesi). `docId` berformat `VM-` + 8 karakter base32 dan disanitasi
+`[A-Za-z0-9]` sebelum dipakai sebagai nama berkas:
+
+```json
+{
+  "docId": "VM-7F3K9Q2M",
+  "issuedAt": "2026-12-15T10:00:00+07:00",
+  "type": "docx",
+  "owner": "PT Contoh Nusantara",
+  "recipient": "Budi Santoso",
+  "original": { "name": "kontrak.docx", "bytes": 1382, "sha256": "…" },
+  "protected": { "bytes": 9618, "sha256": "…" },
+  "pattern": { "width": 566, "height": 800, "sha256": "…", "logo": "…" },
+  "zeroWidth": { "requested": true, "embedded": true }
+}
+```
+
+`DocumentWorkspace` hanya melayani artefak daftar putih milik sesi pemanggil, dan
+`DocumentFileController` memeriksa kepemilikan sesi sebelum menyajikan berkas.
+
 ## Pengujian
 
 ```bash
 cd web
-php artisan test --compact          # 15 tes, 92 asersi
+php artisan test --compact          # 139 tes, 523 asersi
 vendor/bin/pint --dirty --format agent
 ```
 
@@ -224,6 +369,23 @@ Cakupan [`tests/Feature/StudioFlowTest.php`](web/tests/Feature/StudioFlowTest.ph
 | Langkah 3 | Citra utuh `VERIFIED` (BER 0%), citra terserang `TAMPERED`, dimensi tidak cocok ditolak |
 | Mode mandiri | Langkah 2/3 terbuka tanpa langkah 1, serangan & verifikasi dari unggahan + logo, citra kebesaran ditolak |
 | Reset | Ruang kerja sesi benar-benar kosong |
+
+Cakupan tes dokumen (`web/tests/Unit/Document/` dan `web/tests/Feature/Document*Test.php`):
+
+| Berkas | Yang diuji |
+| :--- | :--- |
+| `DocumentTypeTest` | Deteksi PDF/DOCX dari magic bytes; ZIP non-DOCX ditolak |
+| `PatternPayloadTest` · `PatternImageTest` | Encode/decode payload, validasi field, dimensi pola, PNG alpha 0, sidik jari logo |
+| `ZeroWidthCodecTest` · `ZeroWidthPayloadTest` · `ZeroWidthWatermarkerTest` | Frame, CRC16, resync, voting mayoritas, ukuran payload, penyisipan idempoten & ekstraksi |
+| `DocumentValidatorTest` | Ukuran, tipe, dan batas ZIP anti zip-bomb (entry, per-entry, total) |
+| `DocxWatermarkerTest` | Header transparan, custom properties, XML paket valid, header dipakai ulang, tanpa duplikasi lapisan |
+| `PdfWatermarkerTest` | Jumlah halaman tetap, XMP + embedded file, batas halaman, PDF terenkripsi ditolak |
+| `DocumentProtectorTest` | Record registry, hash asli/final, `docId` unik per dokumen |
+| `DocumentVerifierTest` | `VERIFIED`/`TAMPERED`/`UNREGISTERED`, BER & tamper map, edit 1 karakter, hapus payload/pola |
+| `DocumentRegistryTest` · `DocumentWorkspaceTest` | Record JSON, sanitasi `docId`, isolasi & TTL ruang kerja |
+| `DocumentFlowTest` | Alur UI lindungi/verifikasi/lacak, unduh berkas, reset, tamper map tersimpan |
+
+Seluruh tes citra lama tetap lulus sebagai regresi.
 
 ## Tolok Ukur
 
@@ -247,7 +409,28 @@ Target PRD terpenuhi: PSNR > 40 dB, embed 1024 × 1024 < 2 detik, dan BER 0% unt
 > Ketiga tombol eksekusi sudah menampilkan status proses, jadi durasi ini tidak terasa seperti
 > halaman macet.
 
+### Dokumen
+
+Diukur pada mesin pengembangan yang sama (PHP 8.4.26, GD 2.1.0, OPcache aktif lewat
+`php -d opcache.enable_cli=1`) dengan logo sampel bawaan dan `pattern_edge = 800` (pola A4
+566 × 800 px). DOCX berisi 50 paragraf (1.150 kata); PDF berisi 2 halaman A4:
+
+| Skenario | Ukuran | Waktu | Hasil |
+| :--- | :--- | :--- | :--- |
+| Lindungi DOCX | 1,4 KB → 9,6 KB | ± 0,28 s | Pola 566 × 800 + zero-width tertanam |
+| Verifikasi DOCX | 9,6 KB | ± 0,17 s | `VERIFIED`, BER 0% |
+| Lacak DOCX (zero-width) | 9,6 KB | ± 0,02 s | `docId` ditemukan dari teks/DOCX |
+| Lindungi PDF | 7,5 KB → 19,9 KB | ± 1,2 s | 2 halaman tetap, XMP + embedded file |
+| Verifikasi PDF | 19,9 KB | ± 0,10 s | `VERIFIED`, BER 0% |
+| Puncak memori | semua skenario | 24 MB | — |
+
+Pemrosesan PDF lebih lama karena FPDI/TCPDF mengimpor dan menulis ulang setiap halaman. Sama
+seperti fitur citra, angka di atas membutuhkan OPcache aktif; tanpa itu waktu dapat beberapa
+kali lipat.
+
 ## Batasan & Catatan
+
+**Citra**
 
 - **PNG wajib** untuk keluaran. Menyimpan ulang ke JPEG merusak watermark dan memang akan
   terdeteksi sebagai manipulasi.
@@ -257,10 +440,25 @@ Target PRD terpenuhi: PSNR > 40 dB, embed 1024 × 1024 < 2 detik, dan BER 0% unt
   penyisipan.
 - **Citra impor tidak diskalakan** agar bit LSB utuh; batasnya berupa penolakan, bukan
   pengecilan.
-- **Bukan API publik**: antarmuka berupa halaman web; belum ada endpoint JSON atau penyimpanan
-  permanen.
-- **Pemrosesan lokal**: tidak ada layanan pihak ketiga; berkas hanya berada di server aplikasi
-  dan dibersihkan setelah 24 jam.
+
+**Dokumen**
+
+- **Edit teks tidak merusak lapisan logo**; deteksi perubahan konten bergantung pada hash
+  registry. Hash bersifat *strict*: menyimpan ulang dokumen mengubah byte dan dianggap
+  `TAMPERED`.
+- **Lapisan transparan dapat dihapus** oleh tool optimasi; verifikasi gagal tertutup. Logo yang
+  berbeda dari saat penerbitan juga membuat pola dianggap rusak.
+- **Zero-width dapat dibuang sebagian aplikasi**; pelacakan bersifat pasif, dan PDF belum
+  membawa penanda teks zero-width.
+- **PDF di-render ulang** oleh FPDI sehingga form, annotation, link, dan tagged PDF hilang; PDF
+  terenkripsi dan xref terkompresi ditolak. Batas: 200 halaman / 25 MB.
+- **Verifikasi memerlukan server** (registry JSON) karena tidak ada pembuktian offline.
+
+**Umum**
+
+- **Bukan API publik**: antarmuka berupa halaman web; belum ada endpoint JSON.
+- **Pemrosesan lokal**: tidak ada layanan pihak ketiga; berkas hanya berada di server aplikasi,
+  artefak sesi dibersihkan setelah 24 jam, sedangkan record registry dokumen bersifat permanen.
 
 ## Riwayat Implementasi
 
@@ -270,12 +468,18 @@ di [`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md), sedangkan
 pengujian versi lama tetap diarsipkan di [`docs/hasil_pengujian.md`](docs/hasil_pengujian.md)
 beserta [`docs/screenshots/`](docs/screenshots).
 
+Setelah fitur citra, ditambahkan **perlindungan dokumen PDF & DOCX** secara bertahap (fondasi,
+pola & registry, DOCX, PDF, verifikasi, UI, lalu penutup berupa tes, Pint, tolok ukur, dan
+dokumentasi). Rincian arsitektur dan keputusan ada di
+[`IMPLEMENTATION_PLAN_DOKUMEN.md`](IMPLEMENTATION_PLAN_DOKUMEN.md).
+
 ## Dokumen
 
 | Berkas | Isi |
 | :--- | :--- |
 | [`PRD.md`](PRD.md) | Kebutuhan produk, metrik, dan kriteria keberhasilan |
 | [`DESIGN.md`](DESIGN.md) | Arah visual, tipografi, komponen, dan tata letak |
-| [`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md) | Rencana migrasi, kontrak kelas, rute, benchmark |
+| [`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md) | Rencana migrasi citra, kontrak kelas, rute, benchmark |
+| [`IMPLEMENTATION_PLAN_DOKUMEN.md`](IMPLEMENTATION_PLAN_DOKUMEN.md) | Rencana, arsitektur, dan batasan fitur dokumen PDF/DOCX |
 | [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) | Rencana implementasi versi Python (arsip) |
 | [`docs/hasil_pengujian.md`](docs/hasil_pengujian.md) | Laporan pengujian versi Python (arsip) |
