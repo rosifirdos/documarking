@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Document\DocumentProtector;
 use App\Services\Document\DocumentType;
 use App\Services\Document\DocumentVerifier;
+use App\Services\Document\PatternImage;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Tests\Support\DocxFixture;
@@ -147,6 +148,77 @@ class DocumentVerifierTest extends TestCase
         $this->expectExceptionMessage('Berkas bukan PDF atau DOCX yang dikenali.');
 
         (new DocumentVerifier)->verify($path, $this->writeLogo());
+    }
+
+    public function test_single_character_edit_marks_document_tampered_while_pattern_survives(): void
+    {
+        $result = $this->protectDocx();
+        $entries = DocxFixture::entries($result['bytes']);
+        $entries['word/document.xml'] = str_replace('Senin', 'Senjn', $entries['word/document.xml']);
+
+        $path = $this->writeBytes('diedit.docx', DocxFixture::zip($entries));
+        $verification = (new DocumentVerifier)->verify($path, $this->writeLogo());
+
+        $this->assertSame(DocumentVerifier::STATUS_TAMPERED, $verification['status']);
+        $this->assertSame(DocumentVerifier::WATERMARK_INTACT, $verification['watermark']['status']);
+        $this->assertSame(DocumentVerifier::FILE_MISMATCH, $verification['file']['status']);
+        $this->assertTrue($verification['zero_width']['present']);
+    }
+
+    public function test_modified_pattern_reports_damaged_watermark_with_tamper_map(): void
+    {
+        $result = $this->protectDocx();
+        $entries = DocxFixture::entries($result['bytes']);
+        $mediaName = 'word/media/verimark-pattern-'.$result['payload']->docId.'.png';
+
+        $extracted = PatternImage::bitsFromPng($entries[$mediaName]);
+        $bits = $extracted['bits'];
+        $bits[0] = $bits[0] === "\0" ? "\1" : "\0";
+        $entries[$mediaName] = PatternImage::pngFromBits($bits, $extracted['width'], $extracted['height']);
+
+        $path = $this->writeBytes('pola-rusak.docx', DocxFixture::zip($entries));
+        $verification = (new DocumentVerifier)->verify($path, $this->writeLogo());
+
+        $total = $extracted['width'] * $extracted['height'];
+
+        $this->assertSame(DocumentVerifier::STATUS_TAMPERED, $verification['status']);
+        $this->assertSame(DocumentVerifier::WATERMARK_DAMAGED, $verification['watermark']['status']);
+        $this->assertSame(DocumentVerifier::FILE_MISMATCH, $verification['file']['status']);
+        $this->assertSame(1, $verification['watermark']['tampered_bits']);
+        $this->assertSame($total, $verification['watermark']['total_bits']);
+        $this->assertEqualsWithDelta(1 / $total * 100.0, $verification['watermark']['ber'], 0.0001);
+        $this->assertSame(1, substr_count($verification['watermark']['xor'], "\1"));
+    }
+
+    public function test_removed_payload_is_unregistered(): void
+    {
+        $result = $this->protectDocx();
+        $entries = DocxFixture::entries($result['bytes']);
+        unset($entries['docProps/custom.xml']);
+
+        $path = $this->writeBytes('tanpa-payload.docx', DocxFixture::zip($entries));
+        $verification = (new DocumentVerifier)->verify($path, $this->writeLogo());
+
+        $this->assertSame(DocumentVerifier::STATUS_UNREGISTERED, $verification['status']);
+        $this->assertNull($verification['doc_id']);
+        $this->assertNull($verification['payload']);
+        $this->assertSame(DocumentVerifier::WATERMARK_MISSING, $verification['watermark']['status']);
+        $this->assertSame(DocumentVerifier::FILE_UNKNOWN, $verification['file']['status']);
+    }
+
+    public function test_removed_pattern_with_registered_payload_is_tampered(): void
+    {
+        $result = $this->protectDocx();
+        $entries = DocxFixture::entries($result['bytes']);
+        unset($entries['word/media/verimark-pattern-'.$result['payload']->docId.'.png']);
+
+        $path = $this->writeBytes('tanpa-pola.docx', DocxFixture::zip($entries));
+        $verification = (new DocumentVerifier)->verify($path, $this->writeLogo());
+
+        $this->assertSame(DocumentVerifier::STATUS_TAMPERED, $verification['status']);
+        $this->assertSame($result['payload']->docId, $verification['doc_id']);
+        $this->assertSame(DocumentVerifier::WATERMARK_MISSING, $verification['watermark']['status']);
+        $this->assertContains('Pola watermark tidak ditemukan di dalam dokumen.', $verification['notes']);
     }
 
     /**

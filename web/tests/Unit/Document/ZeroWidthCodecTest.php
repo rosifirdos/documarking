@@ -78,6 +78,12 @@ class ZeroWidthCodecTest extends TestCase
         $this->assertSame("\u{200B}", ZeroWidthCodec::charFor('9'));
     }
 
+    public function test_crc16_matches_crc_ccitt_reference(): void
+    {
+        $this->assertSame(0x29B1, ZeroWidthCodec::crc16('123456789'));
+        $this->assertSame(0xFFFF, ZeroWidthCodec::crc16(''));
+    }
+
     private function payload(): ZeroWidthPayload
     {
         return new ZeroWidthPayload(

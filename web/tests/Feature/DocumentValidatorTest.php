@@ -64,6 +64,36 @@ class DocumentValidatorTest extends TestCase
         (new DocumentValidator)->validate(UploadedFile::fake()->createWithContent('kosong.pdf', ''));
     }
 
+    public function test_rejects_docx_with_too_many_zip_entries(): void
+    {
+        config()->set('document.max_zip_entries', 1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Struktur DOCX terlalu kompleks untuk diproses.');
+
+        (new DocumentValidator)->validate($this->docx());
+    }
+
+    public function test_rejects_docx_with_oversized_zip_entry(): void
+    {
+        config()->set('document.max_zip_entry_bytes', 10);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Salah satu bagian DOCX terlalu besar untuk diproses.');
+
+        (new DocumentValidator)->validate($this->docx());
+    }
+
+    public function test_rejects_docx_exceeding_total_uncompressed_size(): void
+    {
+        config()->set('document.max_zip_uncompressed_bytes', 50);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Isi DOCX melebihi batas pemrosesan.');
+
+        (new DocumentValidator)->validate($this->docx());
+    }
+
     private function pdf(): UploadedFile
     {
         return UploadedFile::fake()->createWithContent(

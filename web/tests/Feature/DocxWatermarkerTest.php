@@ -164,6 +164,42 @@ class DocxWatermarkerTest extends TestCase
         (new DocxWatermarker)->apply('bukan docx', $this->patternPng(), $this->payload());
     }
 
+    public function test_output_is_a_well_formed_ooxml_package(): void
+    {
+        $output = (new DocxWatermarker)->apply(
+            DocxFixture::bytes(['Kontrak kerja sama', 'Pasal pertama tentang lingkup pekerjaan']),
+            $this->patternPng(),
+            $this->payload(),
+        );
+
+        $entries = DocxFixture::entries($output);
+
+        $this->assertArrayHasKey('[Content_Types].xml', $entries);
+        $this->assertArrayHasKey('_rels/.rels', $entries);
+        $this->assertArrayHasKey('word/document.xml', $entries);
+        $this->assertArrayHasKey('word/_rels/document.xml.rels', $entries);
+        $this->assertArrayHasKey('word/_rels/header1.xml.rels', $entries);
+        $this->assertArrayHasKey('docProps/custom.xml', $entries);
+
+        $previous = libxml_use_internal_errors(true);
+
+        try {
+            foreach ($entries as $name => $content) {
+                if (! str_ends_with($name, '.xml') && ! str_ends_with($name, '.rels')) {
+                    continue;
+                }
+
+                $dom = new \DOMDocument;
+                $loaded = $dom->loadXML($content, LIBXML_NONET);
+
+                $this->assertTrue($loaded, 'Bagian XML tidak valid: '.$name);
+            }
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
+
     private function patternPng(): string
     {
         $logo = imagecreatetruecolor(30, 30);
