@@ -72,7 +72,7 @@ atau crop sekecil apa pun akan terdeteksi sebagai manipulasi.
 | **Mode mandiri** | Langkah 2 dan 3 dapat dipakai langsung dengan unggahan citra + logo sendiri |
 | **Status proses** | Tombol eksekusi terkunci, spinner, dan keterangan "sedang diproses" saat formulir dikirim |
 | **Perlindungan dokumen** | Watermark logo tak terlihat (pola transparan) pada PDF & DOCX + payload pola di metadata |
-| **Penanda teks DOCX** | Zero-width characters (`U+200B`/`U+200C`) dengan frame ber-SYNC, CRC16, dan voting mayoritas |
+| **Penanda teks DOCX** | Zero-width characters (`U+2060`/`U+2063`) dengan frame ber-SYNC, CRC16, dan voting mayoritas |
 | **Verifikasi dokumen** | Dua indikator terpisah: BER pola watermark + SHA-256 berkas terhadap registry (`VERIFIED`/`TAMPERED`/`UNREGISTERED`) |
 | **Pelacakan kebocoran** | Tempel teks atau unggah DOCX untuk membaca `docId`, penerima, dan waktu terbit dari penanda zero-width |
 | **Registry JSON** | Satu record per `docId` di `storage/app/document-registry/`, tanpa database |
@@ -171,8 +171,10 @@ waktu terbit, pemilik, penerima). Payload ini menjadi referensi verifikasi dan m
 
 Payload zero-width memuat `docId` (8 B, base32), `recipientHash` (6 B), `issuedAt` (4 B, menit
 Unix), dan `logoFingerprint` (4 B dari SHA-256 logo). Satu bit dipetakan ke satu karakter:
-`U+200B` = 0, `U+200C` = 1. Frame diulang sepanjang teks agar potongan teks mana pun masih bisa
-didekode.
+`U+2060` (word joiner) = 0, `U+2063` (invisible separator) = 1, karena Microsoft Word membuang
+`U+200B`/`U+200C` saat teks disalin ke clipboard. Decoder tetap membaca pembawa lama
+`U+200B`/`U+200C` untuk dokumen yang sudah terbit. Frame diulang sepanjang teks agar potongan
+teks mana pun masih bisa didekode.
 
 ### Batasan format
 
@@ -355,7 +357,7 @@ ikut dibersihkan TTL sesi). `docId` berformat `VM-` + 8 karakter base32 dan disa
 
 ```bash
 cd web
-php artisan test --compact          # 139 tes, 523 asersi
+php artisan test --compact          # 142 tes, 536 asersi
 vendor/bin/pint --dirty --format agent
 ```
 
@@ -449,7 +451,9 @@ kali lipat.
 - **Lapisan transparan dapat dihapus** oleh tool optimasi; verifikasi gagal tertutup. Logo yang
   berbeda dari saat penerbitan juga membuat pola dianggap rusak.
 - **Zero-width dapat dibuang sebagian aplikasi**; pelacakan bersifat pasif, dan PDF belum
-  membawa penanda teks zero-width.
+  membawa penanda teks zero-width. Pembawa baru `U+2060`/`U+2063` bertahan saat disalin dari
+  Microsoft Word, tetapi dokumen lama dengan `U+200B`/`U+200C` sebaiknya dilacak lewat unggah
+  DOCX karena teks salinan dari Word kehilangan penanda lama tersebut.
 - **PDF di-render ulang** oleh FPDI sehingga form, annotation, link, dan tagged PDF hilang; PDF
   terenkripsi dan xref terkompresi ditolak. Batas: 200 halaman / 25 MB.
 - **Verifikasi memerlukan server** (registry JSON) karena tidak ada pembuktian offline.

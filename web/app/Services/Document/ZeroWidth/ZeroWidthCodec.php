@@ -7,9 +7,12 @@ use InvalidArgumentException;
 /**
  * Codec penanda teks zero-width.
  *
- * Bit dipetakan ke karakter tak terlihat (U+200B = 0, U+200C = 1). Payload
- * dibungkus frame dengan penanda sinkronisasi dan CRC16, lalu frame diulang
- * sepanjang teks sehingga potongan mana pun tetap dapat didekode.
+ * Bit dipetakan ke karakter tak terlihat yang tetap terbawa saat disalin dari
+ * Microsoft Word: U+2060 (word joiner) = 0, U+2063 (invisible separator) = 1.
+ * Pembawa lama U+200B/U+200C tetap dibaca untuk kompatibilitas dokumen yang
+ * sudah terbit. Payload dibungkus frame dengan penanda sinkronisasi dan CRC16,
+ * lalu frame diulang sepanjang teks sehingga potongan mana pun tetap dapat
+ * didekode.
  */
 final class ZeroWidthCodec
 {
@@ -19,13 +22,15 @@ final class ZeroWidthCodec
 
     public const FRAME_BITS = 16 + 4 + 8 + (ZeroWidthPayload::BYTES * 8) + 16;
 
-    private const ZERO_CHAR = "\u{200B}";
+    private const ZERO_CHAR = "\u{2060}";
 
-    private const ONE_CHAR = "\u{200C}";
+    private const ONE_CHAR = "\u{2063}";
 
-    private const ZERO_WIDTH_PATTERN = '/[\x{200B}\x{200C}]/u';
+    private const LEGACY_ONE_CHAR = "\u{200C}";
 
-    private const STRIP_PATTERN = '/[\x{200B}\x{200C}\x{200D}\x{2060}]/u';
+    private const ZERO_WIDTH_PATTERN = '/[\x{200B}\x{200C}\x{2060}\x{2063}]/u';
+
+    private const STRIP_PATTERN = '/[\x{200B}\x{200C}\x{200D}\x{2060}\x{2063}]/u';
 
     public static function frame(ZeroWidthPayload $payload): string
     {
@@ -65,7 +70,7 @@ final class ZeroWidthCodec
         $bits = '';
 
         foreach ($matches[0] as $character) {
-            $bits .= $character === self::ONE_CHAR ? '1' : '0';
+            $bits .= $character === self::ONE_CHAR || $character === self::LEGACY_ONE_CHAR ? '1' : '0';
         }
 
         return $bits;
