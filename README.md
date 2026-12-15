@@ -17,6 +17,12 @@ Aplikasi web untuk menjaga **integritas & keaslian citra digital** menggunakan *
 
 - Python 3.10+ · NumPy · Pillow · OpenCV · Streamlit
 
+## Catatan Simulator Serangan
+
+- **Brightness/contrast** memakai default `alpha=1.5`, `beta=25` yang sengaja cukup kuat agar mayoritas bit LSB kanal R berubah (BER ±66%), sesuai target Fase 3. Efek visualnya memang mencolok (banyak piksel ter-*clip*) — bukan bug.
+- **Noise** punya dua mode: `salt_pepper` (`amount` = proporsi piksel yang diubah) dan `gaussian` (`sigma` eksplisit; bila kosong, `sigma = amount × 255`).
+- Semua serangan bekerja langsung pada array NumPy (tanpa re-encode JPEG), tidak memutasi citra input, dan menerima warna dalam urutan **RGB**.
+
 ## Cara Menjalankan
 
 ```bash
