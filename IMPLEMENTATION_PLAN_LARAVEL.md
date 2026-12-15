@@ -207,8 +207,8 @@ Langkah 2 dan 3 melakukan *guard*: bila belum ada artefak `embedded`, pengguna d
 
 **Kriteria selesai:** `php artisan test` hijau seluruhnya.
 
-### Fase 7 — Pembersihan kode Python ⏳ (menunggu persetujuan)
-Lihat Bagian 7.
+### Fase 7 — Pembersihan kode Python ✅
+Dijalankan pada commit `ac1ae79` setelah commit migrasi `f021dbe` dibuat sebagai titik rollback. Lihat Bagian 7.
 
 ---
 
@@ -242,17 +242,17 @@ Uji manual di browser (Playwright, server `php artisan serve`):
 
 ---
 
-## 7. Rencana Pembersihan Kode Python
+## 7. Pembersihan Kode Python (sudah dijalankan)
 
-Dijalankan **hanya setelah** Fase 0–6 dinyatakan selesai dan pengguna menyetujui. Urutan agar dapat dibatalkan lewat git:
+Urutan yang dipakai agar dapat dibatalkan lewat git:
 
 ```bash
-git add -A && git commit -m "feat: migrasi VeriMark ke Laravel (web/)"
+git add -A && git commit -m "feat: migrasi VeriMark ke Laravel (web/)"   # f021dbe — titik rollback
 
 # 1. Hapus implementasi Python
 git rm -r app core tests scripts tools landing
 git rm conftest.py requirements.txt
-Remove-Item -Recurse -Force .pytest_cache, __pycache__, .streamlit   # artefak lokal
+Remove-Item -Recurse -Force .pytest_cache, __pycache__, .streamlit, .venv
 
 # 2. Pertahankan aset & dokumen
 #    assets/sample_logo.png  → sudah disalin ke web/public/assets/
@@ -260,12 +260,12 @@ Remove-Item -Recurse -Force .pytest_cache, __pycache__, .streamlit   # artefak l
 #    PRD.md, DESIGN.md, IMPLEMENTATION_PLAN.md → referensi
 
 # 3. Perbarui README (hapus bagian "Implementasi Referensi (Python)")
-git commit -m "chore: hapus implementasi Python setelah migrasi Laravel"
+git commit -m "chore: hapus implementasi Python setelah migrasi Laravel"  # ac1ae79
 ```
 
-Yang **tidak** dihapus: `PRD.md`, `DESIGN.md`, `IMPLEMENTATION_PLAN.md`, `docs/hasil_pengujian.md`, `assets/` (bila masih dirujuk), dan seluruh `web/`.
+Yang **tidak** dihapus: `PRD.md`, `DESIGN.md`, `IMPLEMENTATION_PLAN.md`, `docs/hasil_pengujian.md`, `docs/screenshots/`, `assets/sample_logo.png`, dan seluruh `web/`.
 
-`.gitignore` root perlu disesuaikan: entri `__pycache__/`, `.venv/`, `.pytest_cache/` boleh dibiarkan sebagai pengaman, tetapi tidak lagi relevan.
+Entri `__pycache__/`, `.venv/`, dan `.pytest_cache/` di `.gitignore` root sengaja dibiarkan sebagai pengaman, meskipun tidak lagi relevan untuk kode aktif. Satu penyesuaian tambahan: pola `.env.*` pada `.gitignore` root menutupi `web/.env.example`, sehingga ditambahkan negasi `!*.env.example` agar berkas contoh konfigurasi Laravel tetap ikut ter-commit.
 
 ---
 
@@ -291,4 +291,4 @@ Yang **tidak** dihapus: `PRD.md`, `DESIGN.md`, `IMPLEMENTATION_PLAN.md`, `docs/h
 - [x] Tanpa basis data; hanya sesi + berkas.
 - [x] `php artisan test` hijau (12/12).
 - [x] `vendor/bin/pint` bersih.
-- [ ] Implementasi Python dihapus (Fase 7, menunggu persetujuan).
+- [x] Implementasi Python dihapus setelah commit rollback tersedia (Fase 7).
