@@ -44,18 +44,3 @@ def test_attack_kinds_match_prd() -> None:
     from core.attacks import ATTACK_KINDS
 
     assert set(ATTACK_KINDS) == {"deletion", "insertion", "brightness", "noise"}
-
-
-def test_stub_contract_types() -> None:
-    """Stub fase yang belum dikerjakan (3) harus tetap menaati kontrak."""
-    import numpy as np
-
-    from core.attacks import apply_attack
-
-    img = np.zeros((4, 4, 3), dtype=np.uint8)
-    fns = [
-        (apply_attack, (img, "noise")),
-    ]
-    for fn, args in fns:
-        with pytest.raises(NotImplementedError):
-            fn(*args)
