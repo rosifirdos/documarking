@@ -20,9 +20,10 @@ final class DocumentWorkspace
         'pattern',
         'extracted',
         'tamper',
+        'logo',
     ];
 
-    private const EXTENSIONS = ['pdf', 'docx', 'png', 'json'];
+    private const EXTENSIONS = ['pdf', 'docx', 'png', 'json', 'jpg', 'jpeg', 'webp', 'bmp'];
 
     private const STATE_FILE = 'state.json';
 

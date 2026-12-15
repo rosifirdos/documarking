@@ -468,6 +468,12 @@ form.panel-body.is-busy::before {
   box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.14);
 }
 
+textarea.input {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.6;
+}
+
 /* Dropzone */
 .dropzone {
   position: relative;
@@ -850,6 +856,12 @@ input[type="range"] {
   background: var(--red-wash);
   color: #a0202c;
   border: 1px solid rgba(230, 57, 70, 0.3);
+}
+
+.status-badge--unregistered {
+  background: rgba(21, 50, 75, 0.06);
+  color: var(--slate);
+  border: 1px solid rgba(21, 50, 75, 0.18);
 }
 
 /* Metadata list */
