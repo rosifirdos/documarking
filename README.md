@@ -62,8 +62,42 @@ streamlit run app/main.py
 
 > **Catatan:** Sistem ini mewajibkan ekspor `.png` (lossless). Menyimpan ulang ke `.jpg` akan merusak watermark dan terdeteksi sebagai manipulasi — ini batasan yang memang disengaja oleh metode LSB fragile watermarking.
 
+## Pengujian & Laporan Hasil
+
+Seluruh matriks uji PRD Bab 8 (tanpa serangan + 4 skenario serangan) dan
+benchmark NFR-2 tersedia sebagai assertion otomatis:
+
+```bash
+# Matriks uji + benchmark
+pytest tests/test_attack_matrix.py -v
+
+# Seluruh suite (118 test)
+pytest
+```
+
+Laporan hasil pengujian untuk laporan akhir ada di
+[`docs/hasil_pengujian.md`](docs/hasil_pengujian.md) lengkap dengan tabel
+PSNR/BER per skenario, benchmark waktu, dan bukti visual tamper map. Angka di
+dalamnya dihasilkan otomatis oleh:
+
+```bash
+python scripts/generate_report.py
+```
+
+Skrip tersebut menjalankan harness `tools/attack_matrix.py` pada 4 citra uji
+deterministik (512×512 dan 1024×1024) dengan watermark
+`assets/sample_logo.png`, lalu menulis ulang laporan Markdown, angka mentah
+(`docs/hasil_pengujian.json`), dan screenshot ke `docs/screenshots/`. Test
+`test_documented_numbers_match_current_run` memastikan angka yang
+terdokumentasi tetap sinkron dengan implementasi saat ini.
+
 ## Status
 
-✅ **Fase 0–5 selesai** — core watermarking, detector, simulator serangan, tamper map, dan antarmuka web 3 tab.
+✅ **Fase 0–6 selesai** — core watermarking, detector, simulator serangan,
+tamper map, antarmuka web 3 tab, serta matriks uji otomatis dan dokumentasi
+hasil pengujian.
 
-🚧 **Fase 6** — matriks uji otomatis & finalisasi `docs/hasil_pengujian.md`.
+Hasil ringkas pada mesin pengujian: PSNR 55.89–56.26 dB (target > 40 dB),
+BER 0% untuk citra utuh, tamper localization presisi (BER luar area = 0%),
+brightness global (BER 62.55–72.68%), dan embed+extract 1024² ± 5 ms
+(target < 2 detik).

@@ -1,0 +1,383 @@
+{
+  "environment": {
+    "generated_at": "2026-12-15 16:24:37",
+    "python": "3.10.0",
+    "numpy": "2.2.6",
+    "opencv": "5.1.0",
+    "pillow": "12.3.0",
+    "platform": "Windows-10-10.0.26300-SP0"
+  },
+  "criteria": [
+    {
+      "test": "Uji 1 — Tanpa serangan",
+      "requirement": "Status VERIFIED, BER 0%, watermark utuh; PSNR > 40 dB",
+      "result": "4/4 citra VERIFIED, BER 0%, PSNR 55.89–56.26 dB",
+      "passed": true
+    },
+    {
+      "test": "Uji 2 — Deletion",
+      "requirement": "TAMPERED, XOR 0% di luar area, area serangan rusak ≥ 5%",
+      "result": "4/4 citra terlokalisasi, BER lokal 14.11–14.13%",
+      "passed": true
+    },
+    {
+      "test": "Uji 3 — Insertion",
+      "requirement": "TAMPERED, XOR 0% di luar area, area serangan rusak ≥ 5%",
+      "result": "4/4 citra terlokalisasi, BER lokal 14.49–14.92%",
+      "passed": true
+    },
+    {
+      "test": "Uji 4 — Brightness/Contrast",
+      "requirement": "TAMPERED, BER ≥ 40%, tiap kuadran ≥ 25%",
+      "result": "BER global 62.55–72.68%, kuadran terendah 58.10%",
+      "passed": true
+    },
+    {
+      "test": "NFR-2 — Performa",
+      "requirement": "Rata-rata embed+extract 1024² < 2 dtk (10 run)",
+      "result": "8.99 ms (embed 6.79 ms + extract 2.20 ms)",
+      "passed": true
+    }
+  ],
+  "performance": {
+    "height": 1024,
+    "width": 1024,
+    "runs": 10,
+    "embed_avg_ms": 6.7897099994297605,
+    "embed_min_ms": 5.046399999628193,
+    "embed_max_ms": 9.320999999545165,
+    "extract_avg_ms": 2.198859999953129,
+    "extract_min_ms": 1.260099999853992,
+    "extract_max_ms": 4.669800000556279,
+    "total_avg_ms": 8.98856999938289,
+    "target_seconds": 2.0,
+    "passed": true
+  },
+  "evidence": [
+    "docs\\screenshots\\matrix_deletion_localized.png",
+    "docs\\screenshots\\matrix_insertion_localized.png",
+    "docs\\screenshots\\matrix_brightness_global.png"
+  ],
+  "cases": [
+    {
+      "image": "foto_gradasi_512",
+      "height": 512,
+      "width": 512,
+      "attack": "none",
+      "status": "VERIFIED",
+      "ber": 0.0,
+      "psnr_db": 55.91374110996991,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 0,
+      "total_pixels": 262144,
+      "elapsed_ms": 3.1815000002097804
+    },
+    {
+      "image": "foto_gradasi_512",
+      "height": 512,
+      "width": 512,
+      "attack": "deletion",
+      "status": "TAMPERED",
+      "ber": 2.346038818359375,
+      "psnr_db": 55.91374110996991,
+      "local_ber": 14.131433823529413,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.049560546875,
+        2.3345947265625,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 6150,
+      "total_pixels": 262144,
+      "elapsed_ms": 1.7090000001189765
+    },
+    {
+      "image": "foto_gradasi_512",
+      "height": 512,
+      "width": 512,
+      "attack": "insertion",
+      "status": "TAMPERED",
+      "ber": 2.477264404296875,
+      "psnr_db": 55.91374110996991,
+      "local_ber": 14.921875000000002,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.55462646484375,
+        2.35443115234375,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 6494,
+      "total_pixels": 262144,
+      "elapsed_ms": 6.3824000008025905
+    },
+    {
+      "image": "foto_gradasi_512",
+      "height": 512,
+      "width": 512,
+      "attack": "brightness",
+      "status": "TAMPERED",
+      "ber": 62.54615783691406,
+      "psnr_db": 55.91374110996991,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        58.1146240234375,
+        64.79949951171875,
+        58.10394287109375,
+        69.16656494140625
+      ],
+      "xor_pixels": 163961,
+      "total_pixels": 262144,
+      "elapsed_ms": 2.626399998916895
+    },
+    {
+      "image": "foto_tekstur_512",
+      "height": 512,
+      "width": 512,
+      "attack": "none",
+      "status": "VERIFIED",
+      "ber": 0.0,
+      "psnr_db": 55.892744925591174,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 0,
+      "total_pixels": 262144,
+      "elapsed_ms": 3.33890000001702
+    },
+    {
+      "image": "foto_tekstur_512",
+      "height": 512,
+      "width": 512,
+      "attack": "deletion",
+      "status": "TAMPERED",
+      "ber": 2.346038818359375,
+      "psnr_db": 55.892744925591174,
+      "local_ber": 14.131433823529413,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.049560546875,
+        2.3345947265625,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 6150,
+      "total_pixels": 262144,
+      "elapsed_ms": 1.5698999995947815
+    },
+    {
+      "image": "foto_tekstur_512",
+      "height": 512,
+      "width": 512,
+      "attack": "insertion",
+      "status": "TAMPERED",
+      "ber": 2.477264404296875,
+      "psnr_db": 55.892744925591174,
+      "local_ber": 14.921875000000002,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.55462646484375,
+        2.35443115234375,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 6494,
+      "total_pixels": 262144,
+      "elapsed_ms": 1.6255999998975312
+    },
+    {
+      "image": "foto_tekstur_512",
+      "height": 512,
+      "width": 512,
+      "attack": "brightness",
+      "status": "TAMPERED",
+      "ber": 64.51759338378906,
+      "psnr_db": 55.892744925591174,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        63.71002197265625,
+        64.60113525390625,
+        64.29290771484375,
+        65.46630859375
+      ],
+      "xor_pixels": 169129,
+      "total_pixels": 262144,
+      "elapsed_ms": 4.218399999444955
+    },
+    {
+      "image": "dokumen_pindai_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "none",
+      "status": "VERIFIED",
+      "ber": 0.0,
+      "psnr_db": 56.25935529752216,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 0,
+      "total_pixels": 1048576,
+      "elapsed_ms": 12.25949999934528
+    },
+    {
+      "image": "dokumen_pindai_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "deletion",
+      "status": "TAMPERED",
+      "ber": 2.349853515625,
+      "psnr_db": 56.25935529752216,
+      "local_ber": 14.112903225806454,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.061004638671875,
+        2.338409423828125,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 24640,
+      "total_pixels": 1048576,
+      "elapsed_ms": 6.3004999992699595
+    },
+    {
+      "image": "dokumen_pindai_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "insertion",
+      "status": "TAMPERED",
+      "ber": 2.4127960205078125,
+      "psnr_db": 56.25935529752216,
+      "local_ber": 14.490927419354838,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.3009490966796875,
+        2.3502349853515625,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 25300,
+      "total_pixels": 1048576,
+      "elapsed_ms": 9.153699998933007
+    },
+    {
+      "image": "dokumen_pindai_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "brightness",
+      "status": "TAMPERED",
+      "ber": 72.68486022949219,
+      "psnr_db": 56.25935529752216,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        73.63014221191406,
+        78.6468505859375,
+        65.07987976074219,
+        73.382568359375
+      ],
+      "xor_pixels": 762156,
+      "total_pixels": 1048576,
+      "elapsed_ms": 10.40370000009716
+    },
+    {
+      "image": "foto_tekstur_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "none",
+      "status": "VERIFIED",
+      "ber": 0.0,
+      "psnr_db": 55.91757932923788,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 0,
+      "total_pixels": 1048576,
+      "elapsed_ms": 12.313199998970958
+    },
+    {
+      "image": "foto_tekstur_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "deletion",
+      "status": "TAMPERED",
+      "ber": 2.349853515625,
+      "psnr_db": 55.91757932923788,
+      "local_ber": 14.112903225806454,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.061004638671875,
+        2.338409423828125,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 24640,
+      "total_pixels": 1048576,
+      "elapsed_ms": 12.707599998975638
+    },
+    {
+      "image": "foto_tekstur_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "insertion",
+      "status": "TAMPERED",
+      "ber": 2.4127960205078125,
+      "psnr_db": 55.91757932923788,
+      "local_ber": 14.490927419354838,
+      "outside_ber": 0.0,
+      "quadrant_ber": [
+        7.3009490966796875,
+        2.3502349853515625,
+        0.0,
+        0.0
+      ],
+      "xor_pixels": 25300,
+      "total_pixels": 1048576,
+      "elapsed_ms": 12.519700001575984
+    },
+    {
+      "image": "foto_tekstur_1024",
+      "height": 1024,
+      "width": 1024,
+      "attack": "brightness",
+      "status": "TAMPERED",
+      "ber": 64.4190788269043,
+      "psnr_db": 55.91757932923788,
+      "local_ber": null,
+      "outside_ber": null,
+      "quadrant_ber": [
+        64.73426818847656,
+        64.24140930175781,
+        64.37606811523438,
+        64.32456970214844
+      ],
+      "xor_pixels": 675483,
+      "total_pixels": 1048576,
+      "elapsed_ms": 13.34110000061628
+    }
+  ]
+}
