@@ -97,4 +97,51 @@
   bindPanels("[data-attack-image-source]", "[data-attack-source]", "attackSource");
   bindPanels("[data-attack-reference]", "[data-attack-reference-panel]", "attackReferencePanel");
   bindPanels("[data-verify-reference]", "[data-verify-reference-panel]", "verifyReferencePanel");
+
+  /* Status proses: kunci tombol eksekusi dan tampilkan keterangan. */
+  const busyForms = Array.from(document.querySelectorAll("[data-busy-form]"));
+
+  const clearBusy = (form) => {
+    form.classList.remove("is-busy");
+
+    const button = form.querySelector("[data-busy-button]");
+    if (button) {
+      button.disabled = false;
+      button.classList.remove("is-busy");
+      button.removeAttribute("aria-busy");
+
+      const text = button.querySelector("[data-busy-text]");
+      if (text && button.dataset.busyIdle) text.textContent = button.dataset.busyIdle;
+    }
+
+    const note = form.querySelector("[data-busy-status]");
+    if (note) note.textContent = "";
+  };
+
+  busyForms.forEach((form) => {
+    const button = form.querySelector("[data-busy-button]");
+    if (!button) return;
+
+    const text = button.querySelector("[data-busy-text]");
+    if (text) button.dataset.busyIdle = text.textContent.trim();
+
+    form.addEventListener("submit", () => {
+      form.classList.add("is-busy");
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.classList.add("is-busy");
+
+      if (text) text.textContent = button.dataset.busyLabel || "Memproses…";
+
+      const note = form.querySelector("[data-busy-status]");
+      if (note) {
+        note.textContent = "Sedang diproses… mohon tunggu, jangan tutup atau muat ulang halaman ini.";
+      }
+    });
+  });
+
+  /* Kembali lewat cache riwayat: buka kembali kunci tombol. */
+  window.addEventListener("pageshow", () => {
+    busyForms.forEach(clearBusy);
+  });
 })();

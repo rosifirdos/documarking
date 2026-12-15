@@ -138,6 +138,94 @@ body.studio {
   cursor: not-allowed;
 }
 
+/* Umpan balik saat formulir sedang diproses. */
+.btn .i-spinner {
+  display: none;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  animation: btn-spin 0.75s linear infinite;
+}
+
+.btn.is-busy .i-arrow {
+  display: none;
+}
+
+.btn.is-busy .i-spinner {
+  display: inline-block;
+}
+
+.btn.is-busy[disabled] {
+  opacity: 1;
+  cursor: progress;
+}
+
+.busy-note {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--blue-deep);
+}
+
+.busy-note::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+  animation: busy-pulse 1s ease-in-out infinite;
+}
+
+.busy-note:empty {
+  display: none;
+}
+
+form.panel-body {
+  position: relative;
+}
+
+form.panel-body.is-busy::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background-image: linear-gradient(90deg, rgba(37, 117, 252, 0), var(--blue) 50%, rgba(37, 117, 252, 0));
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: busy-sweep 1.1s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes busy-sweep {
+  from {
+    background-position: -40% 0;
+  }
+
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes busy-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
 /* ------------------------------ Shell ------------------------------ */
 .studio-main {
   padding: 34px 0 72px;
