@@ -1,0 +1,10 @@
+# Normalisasi line endings: LF di index & working copy
+* text=auto eol=lf
+
+# File biner — jangan diproses sebagai teks
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.ico binary
+*.db binary
