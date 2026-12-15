@@ -24,6 +24,15 @@ final class ZeroWidthWatermarker
     /** Batas jumlah kata yang diberi penanda agar ukuran berkas tetap wajar. */
     public const MAX_WORDS = 20000;
 
+    /**
+     * Bit minimum per kata. Dengan frame 220 bit, sepuluh bit per kata membuat
+     * potongan sekitar 44 kata tetap memuat satu frame utuh di posisi mana pun.
+     */
+    private const MIN_BITS_PER_WORD = 10;
+
+    /** Batas total bit yang disisipkan agar dokumen panjang tidak membengkak. */
+    private const MAX_INSERTED_BITS = 120000;
+
     /** Batas bit yang dipindai saat ekstraksi untuk mencegah konsumsi memori. */
     private const MAX_SCAN_BITS = 2000000;
 
@@ -64,7 +73,14 @@ final class ZeroWidthWatermarker
         }
 
         $frameLength = strlen($frame);
-        $bitsPerWord = max(1, (int) ceil($frameLength / $words));
+        $bitsPerWord = max(
+            self::MIN_BITS_PER_WORD,
+            (int) ceil($frameLength / $words),
+        );
+        $bitsPerWord = min(
+            $bitsPerWord,
+            max(1, intdiv(self::MAX_INSERTED_BITS, $words)),
+        );
         $remainingWords = $words;
         $cursor = 0;
         $inserted = 0;

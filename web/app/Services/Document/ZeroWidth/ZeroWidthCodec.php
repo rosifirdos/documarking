@@ -7,12 +7,13 @@ use InvalidArgumentException;
 /**
  * Codec penanda teks zero-width.
  *
- * Bit dipetakan ke karakter tak terlihat yang tetap terbawa saat disalin dari
- * Microsoft Word: U+2060 (word joiner) = 0, U+2063 (invisible separator) = 1.
- * Pembawa lama U+200B/U+200C tetap dibaca untuk kompatibilitas dokumen yang
- * sudah terbit. Payload dibungkus frame dengan penanda sinkronisasi dan CRC16,
- * lalu frame diulang sepanjang teks sehingga potongan mana pun tetap dapat
- * didekode.
+ * Bit dipetakan ke karakter tak terlihat yang tidak dirender sebagai glyph
+ * dan tetap terbawa saat disalin dari Microsoft Word: U+2060 (word joiner) = 0,
+ * U+034F (combining grapheme joiner) = 1. Word merender U+2063 sebagai glyph
+ * kotak dan membuang U+200B/U+200C saat disalin, tetapi ketiganya tetap dibaca
+ * untuk kompatibilitas dokumen yang sudah terbit. Payload dibungkus frame
+ * dengan penanda sinkronisasi dan CRC16, lalu frame diulang sepanjang teks
+ * sehingga potongan teks tetap dapat didekode.
  */
 final class ZeroWidthCodec
 {
@@ -24,13 +25,14 @@ final class ZeroWidthCodec
 
     private const ZERO_CHAR = "\u{2060}";
 
-    private const ONE_CHAR = "\u{2063}";
+    private const ONE_CHAR = "\u{034F}";
 
-    private const LEGACY_ONE_CHAR = "\u{200C}";
+    /** @var list<string> pembawa bit 1 dari versi lama */
+    private const LEGACY_ONE_CHARS = ["\u{2063}", "\u{200C}"];
 
-    private const ZERO_WIDTH_PATTERN = '/[\x{200B}\x{200C}\x{2060}\x{2063}]/u';
+    private const ZERO_WIDTH_PATTERN = '/[\x{200B}\x{200C}\x{2060}\x{2063}\x{034F}]/u';
 
-    private const STRIP_PATTERN = '/[\x{200B}\x{200C}\x{200D}\x{2060}\x{2063}]/u';
+    private const STRIP_PATTERN = '/[\x{200B}\x{200C}\x{200D}\x{2060}\x{2063}\x{034F}]/u';
 
     public static function frame(ZeroWidthPayload $payload): string
     {
@@ -70,7 +72,9 @@ final class ZeroWidthCodec
         $bits = '';
 
         foreach ($matches[0] as $character) {
-            $bits .= $character === self::ONE_CHAR || $character === self::LEGACY_ONE_CHAR ? '1' : '0';
+            $bits .= in_array($character, self::LEGACY_ONE_CHARS, true) || $character === self::ONE_CHAR
+                ? '1'
+                : '0';
         }
 
         return $bits;
