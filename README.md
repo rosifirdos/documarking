@@ -13,6 +13,24 @@ Aplikasi web untuk menjaga **integritas & keaslian citra digital** menggunakan *
 | **Attack Simulator** | 4 skenario: deletion, insertion, brightness/contrast, noise |
 | **Tamper Map** | Overlay merah pada area watermark yang rusak |
 
+## Antarmuka Aplikasi
+
+Aplikasi memiliki tiga tab yang saling terhubung:
+
+| Tab | Alur |
+| :--- | :--- |
+| **Embed** | Unggah citra + logo → tiling & sisip LSB → pratinjau berdampingan + PSNR → unduh `.png`. |
+| **Simulate Attack** | Pakai citra dari sesi Embed → pilih deletion / insertion / brightness / noise → unduh atau **Kirim ke Verifikasi**. |
+| **Verify** | Pilih citra uji + referensi → status **ASLI / TERMANIPULASI**, BER, dan tamper map 3-panel. |
+
+Hasil antar-tab disimpan sebagai PNG `bytes` di `st.session_state`, sehingga tidak
+hilang saat Streamlit me-render ulang halaman. Opsi **Referensi sesi Embed**
+menjamin pola watermark yang dipakai saat verifikasi identik dengan saat embed.
+
+Tampilan memakai tema gelap kustom: token desain & komponen ada di
+[`app/theme.py`](app/theme.py), sedangkan warna dasar Streamlit diatur di
+[`.streamlit/config.toml`](.streamlit/config.toml).
+
 ## Teknologi
 
 - Python 3.10+ · NumPy · Pillow · OpenCV · Streamlit
@@ -46,4 +64,6 @@ streamlit run app/main.py
 
 ## Status
 
-🚧 Sedang dalam pengembangan — lihat [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) untuk pembagian fase & jadwal.
+✅ **Fase 0–5 selesai** — core watermarking, detector, simulator serangan, tamper map, dan antarmuka web 3 tab.
+
+🚧 **Fase 6** — matriks uji otomatis & finalisasi `docs/hasil_pengujian.md`.
