@@ -25,8 +25,6 @@
                 <span class="brand-name">VERIMARK</span>
             </a>
 
-            <span class="bar-tag">Studio</span>
-
             <nav class="studio-nav" aria-label="Langkah studio">
                 <a href="{{ route('studio.embed') }}" @class(['is-active' => request()->routeIs('studio.embed*')])>
                     <span class="step-no">01</span> Sisipkan
