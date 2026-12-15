@@ -8,5 +8,8 @@ textColor = "#e8eef8"
 [client]
 toolbarMode = "minimal"
 
+[server]
+showEmailPrompt = false
+
 [browser]
 gatherUsageStats = false
