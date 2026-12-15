@@ -25,7 +25,7 @@ final class DocumentRegistry
     {
         $docId = isset($attributes['docId'])
             ? (string) $attributes['docId']
-            : $this->uniqueId();
+            : $this->newId();
 
         DocumentId::assertValid($docId);
 
@@ -104,7 +104,10 @@ final class DocumentRegistry
             .DIRECTORY_SEPARATOR.$docId.'.json';
     }
 
-    private function uniqueId(): string
+    /**
+     * Buat ID dokumen yang belum terdaftar.
+     */
+    public function newId(): string
     {
         for ($attempt = 0; $attempt < 10; $attempt++) {
             $docId = DocumentId::generate();
