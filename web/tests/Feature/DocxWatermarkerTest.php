@@ -117,6 +117,7 @@ class DocxWatermarkerTest extends TestCase
         $this->assertStringNotContainsString("\u{200C}", $entries['word/document.xml']);
         $this->assertStringNotContainsString("\u{2060}", $entries['word/document.xml']);
         $this->assertStringNotContainsString("\u{2063}", $entries['word/document.xml']);
+        $this->assertStringNotContainsString("\u{034F}", $entries['word/document.xml']);
         $this->assertNull($watermarker->readZeroWidth($output));
         $this->assertStringContainsString('verimarkZeroWidth', $entries['docProps/custom.xml']);
         $this->assertMatchesRegularExpression(
@@ -136,7 +137,8 @@ class DocxWatermarkerTest extends TestCase
         $xml = DocxFixture::entries($output)['word/document.xml'];
 
         $this->assertStringContainsString("\u{2060}", $xml);
-        $this->assertStringContainsString("\u{2063}", $xml);
+        $this->assertStringContainsString("\u{034F}", $xml);
+        $this->assertStringNotContainsString("\u{2063}", $xml);
         $this->assertStringNotContainsString("\u{200B}", $xml);
         $this->assertStringNotContainsString("\u{200C}", $xml);
     }

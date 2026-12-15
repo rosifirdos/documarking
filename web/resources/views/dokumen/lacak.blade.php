@@ -69,7 +69,7 @@
                 <div class="field" data-verify-panel="text" @if (old('mode') !== 'text') style="display: none;" @endif>
                     <label class="label" for="trace-text">Teks yang dilacak</label>
                     <textarea class="input" id="trace-text" name="text" rows="8" maxlength="200000" placeholder="Tempel teks hasil salinan dari dokumen di sini…">{{ old('text') }}</textarea>
-                    <span class="hint">Karakter zero-width tidak terlihat, tetapi tetap ikut tersalin bersama teks.</span>
+                    <span class="hint">Karakter zero-width tidak terlihat, tetapi tetap ikut tersalin bersama teks. Salin minimal beberapa paragraf; untuk potongan sangat pendek, unggah DOCX-nya.</span>
                     @error('text')
                         <span class="hint">{{ $message }}</span>
                     @enderror

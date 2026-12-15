@@ -26,14 +26,14 @@ class ZeroWidthCodecTest extends TestCase
 
     public function test_strip_removes_invisible_characters(): void
     {
-        $text = "Ha\u{200B}lo\u{200C} dunia\u{200D}\u{2060}\u{2063}";
+        $text = "Ha\u{200B}lo\u{200C} dunia\u{200D}\u{2060}\u{2063}\u{034F}";
 
         $this->assertSame('Halo dunia', ZeroWidthCodec::strip($text));
     }
 
     public function test_extract_bits_ignores_visible_text(): void
     {
-        $text = 'a'."\u{2060}".'b'."\u{2063}".'c';
+        $text = 'a'."\u{2060}".'b'."\u{034F}".'c';
 
         $this->assertSame('01', ZeroWidthCodec::extractBits($text));
         $this->assertSame('', ZeroWidthCodec::extractBits('tanpa penanda'));
@@ -43,11 +43,13 @@ class ZeroWidthCodecTest extends TestCase
     {
         $frame = ZeroWidthCodec::frame($this->payload());
         $legacy = strtr($frame, ['0' => "\u{200B}", '1' => "\u{200C}"]);
+        $wordJoiner = strtr($frame, ['0' => "\u{2060}", '1' => "\u{2063}"]);
 
         $this->assertSame($this->payload()->docId, ZeroWidthCodec::decode($legacy)?->docId);
+        $this->assertSame($this->payload()->docId, ZeroWidthCodec::decode($wordJoiner)?->docId);
     }
 
-    public function test_new_carriers_survive_word_clipboard(): void
+    public function test_new_carriers_are_invisible_and_survive_word_clipboard(): void
     {
         $frame = ZeroWidthCodec::frame($this->payload());
         $encoded = '';
@@ -57,7 +59,8 @@ class ZeroWidthCodecTest extends TestCase
         }
 
         $this->assertStringContainsString("\u{2060}", $encoded);
-        $this->assertStringContainsString("\u{2063}", $encoded);
+        $this->assertStringContainsString("\u{034F}", $encoded);
+        $this->assertStringNotContainsString("\u{2063}", $encoded);
         $this->assertStringNotContainsString("\u{200B}", $encoded);
         $this->assertStringNotContainsString("\u{200C}", $encoded);
         $this->assertSame($this->payload()->docId, ZeroWidthCodec::decode($encoded)?->docId);
@@ -98,7 +101,7 @@ class ZeroWidthCodecTest extends TestCase
     public function test_char_for_maps_bits_to_invisible_characters(): void
     {
         $this->assertSame("\u{2060}", ZeroWidthCodec::charFor('0'));
-        $this->assertSame("\u{2063}", ZeroWidthCodec::charFor('1'));
+        $this->assertSame("\u{034F}", ZeroWidthCodec::charFor('1'));
         $this->assertSame("\u{2060}", ZeroWidthCodec::charFor('9'));
     }
 
