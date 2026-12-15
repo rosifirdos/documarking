@@ -60,18 +60,6 @@ body.studio {
   letter-spacing: 0.16em;
 }
 
-.bar-tag {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--blue-deep);
-  background: var(--blue-wash);
-  border: 1px solid rgba(37, 117, 252, 0.18);
-  border-radius: 999px;
-  padding: 4px 10px;
-}
-
 .studio-nav {
   display: flex;
   align-items: center;
