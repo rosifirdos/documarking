@@ -3138,3 +3138,91 @@ section {
   height: 16px;
   flex: 0 0 auto;
 }
+
+/* ------------------------------ 14. Hero demo ------------------------------ */
+.hero-stage--demo {
+  padding: 0 14px;
+}
+
+.hero-demo {
+  margin-top: 18px;
+}
+
+.work-grid--single {
+  grid-template-columns: minmax(0, 760px);
+  justify-content: center;
+}
+
+.work-grid--single .work-copy {
+  max-width: none;
+}
+
+.work-grid--single .work-copy > p {
+  max-width: 68ch;
+}
+
+@media (max-width: 860px) {
+  .hero-stage--demo {
+    display: block;
+    padding: 0;
+  }
+
+  .hero-stage--demo .integrity-badge {
+    margin: 0 auto 12px;
+  }
+
+  .hero-demo {
+    margin-top: 0;
+  }
+}
+
+/* Pindahkan badge demo ke bawah frame agar tidak menutupi panel demo */
+@media (min-width: 761px) {
+  .hero-demo {
+    margin-bottom: 70px;
+  }
+
+  .hero-demo .mini-badge--embed {
+    left: 22px;
+    top: auto;
+    bottom: -56px;
+  }
+
+  .hero-demo .mini-badge--status {
+    right: 26px;
+    bottom: -56px;
+  }
+}
+
+/* Transisi halus antar tampilan demo */
+.demo-media {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(10px) scale(1.015);
+  transition: opacity 0.45s var(--ease), transform 0.6s var(--ease),
+    visibility 0s linear 0.6s;
+  will-change: opacity, transform;
+}
+
+.demo-media.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.45s var(--ease), transform 0.6s var(--ease),
+    visibility 0s linear 0s;
+}
+
+@keyframes demo-value-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.demo-anim {
+  animation: demo-value-in 0.42s var(--ease) both;
+}
