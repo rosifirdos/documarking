@@ -57,7 +57,8 @@ class DocumentLeakTraceController extends Controller
 
         if ($payload === null) {
             return back()->withInput()->withErrors([
-                'trace' => 'Penanda teks zero-width VeriMark tidak ditemukan pada sumber tersebut.',
+                'trace' => 'Penanda teks zero-width VeriMark tidak ditemukan pada sumber tersebut. '
+                    .'Salin teks dari DOCX yang sudah dilindungi, atau unggah berkas DOCX-nya.',
             ]);
         }
 

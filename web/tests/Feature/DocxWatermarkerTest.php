@@ -115,12 +115,30 @@ class DocxWatermarkerTest extends TestCase
 
         $this->assertStringNotContainsString("\u{200B}", $entries['word/document.xml']);
         $this->assertStringNotContainsString("\u{200C}", $entries['word/document.xml']);
+        $this->assertStringNotContainsString("\u{2060}", $entries['word/document.xml']);
+        $this->assertStringNotContainsString("\u{2063}", $entries['word/document.xml']);
         $this->assertNull($watermarker->readZeroWidth($output));
         $this->assertStringContainsString('verimarkZeroWidth', $entries['docProps/custom.xml']);
         $this->assertMatchesRegularExpression(
             '/name="verimarkZeroWidth"><vt:lpwstr[^>]*>0</',
             $entries['docProps/custom.xml'],
         );
+    }
+
+    public function test_zero_width_markers_use_carriers_preserved_by_word_clipboard(): void
+    {
+        $output = (new DocxWatermarker)->apply(
+            DocxFixture::bytes(['Kontrak kerja sama']),
+            $this->patternPng(),
+            $this->payload(),
+        );
+
+        $xml = DocxFixture::entries($output)['word/document.xml'];
+
+        $this->assertStringContainsString("\u{2060}", $xml);
+        $this->assertStringContainsString("\u{2063}", $xml);
+        $this->assertStringNotContainsString("\u{200B}", $xml);
+        $this->assertStringNotContainsString("\u{200C}", $xml);
     }
 
     public function test_visible_text_survives_watermarking(): void

@@ -26,17 +26,41 @@ class ZeroWidthCodecTest extends TestCase
 
     public function test_strip_removes_invisible_characters(): void
     {
-        $text = "Ha\u{200B}lo\u{200C} dunia\u{200D}\u{2060}";
+        $text = "Ha\u{200B}lo\u{200C} dunia\u{200D}\u{2060}\u{2063}";
 
         $this->assertSame('Halo dunia', ZeroWidthCodec::strip($text));
     }
 
     public function test_extract_bits_ignores_visible_text(): void
     {
-        $text = 'a'."\u{200B}".'b'."\u{200C}".'c';
+        $text = 'a'."\u{2060}".'b'."\u{2063}".'c';
 
         $this->assertSame('01', ZeroWidthCodec::extractBits($text));
         $this->assertSame('', ZeroWidthCodec::extractBits('tanpa penanda'));
+    }
+
+    public function test_decodes_legacy_zero_width_carriers(): void
+    {
+        $frame = ZeroWidthCodec::frame($this->payload());
+        $legacy = strtr($frame, ['0' => "\u{200B}", '1' => "\u{200C}"]);
+
+        $this->assertSame($this->payload()->docId, ZeroWidthCodec::decode($legacy)?->docId);
+    }
+
+    public function test_new_carriers_survive_word_clipboard(): void
+    {
+        $frame = ZeroWidthCodec::frame($this->payload());
+        $encoded = '';
+
+        foreach (str_split($frame) as $bit) {
+            $encoded .= ZeroWidthCodec::charFor($bit);
+        }
+
+        $this->assertStringContainsString("\u{2060}", $encoded);
+        $this->assertStringContainsString("\u{2063}", $encoded);
+        $this->assertStringNotContainsString("\u{200B}", $encoded);
+        $this->assertStringNotContainsString("\u{200C}", $encoded);
+        $this->assertSame($this->payload()->docId, ZeroWidthCodec::decode($encoded)?->docId);
     }
 
     public function test_decode_ignores_leading_noise(): void
@@ -73,9 +97,9 @@ class ZeroWidthCodecTest extends TestCase
 
     public function test_char_for_maps_bits_to_invisible_characters(): void
     {
-        $this->assertSame("\u{200B}", ZeroWidthCodec::charFor('0'));
-        $this->assertSame("\u{200C}", ZeroWidthCodec::charFor('1'));
-        $this->assertSame("\u{200B}", ZeroWidthCodec::charFor('9'));
+        $this->assertSame("\u{2060}", ZeroWidthCodec::charFor('0'));
+        $this->assertSame("\u{2063}", ZeroWidthCodec::charFor('1'));
+        $this->assertSame("\u{2060}", ZeroWidthCodec::charFor('9'));
     }
 
     public function test_crc16_matches_crc_ccitt_reference(): void
