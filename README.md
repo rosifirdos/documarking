@@ -49,8 +49,10 @@ dan dibersihkan otomatis setelah 24 jam.
 
 ## Teknologi
 
-- **Aplikasi aktif:** PHP 8.4 · Laravel 13 · GD (pemrosesan piksel) · Blade
-- **Implementasi referensi:** Python · NumPy · Pillow · OpenCV · Streamlit (lihat di bawah)
+- **Bahasa & framework:** PHP 8.4 · Laravel 13.46 · Blade
+- **Pemrosesan citra:** GD 2.1 (`imagecreatefromstring`, PNG lossless, tanpa driver eksternal)
+- **Penyimpanan:** berkas saja — sesi `file`, cache `file`, artefak PNG + JSON per sesi
+- **Pengujian:** PHPUnit 12 + `laravel/pint`
 
 ## Pengujian
 
@@ -78,18 +80,12 @@ Hasil pengukuran pada mesin pengembangan:
 > merusak watermark dan terdeteksi sebagai manipulasi — batasan yang memang
 > disengaja oleh metode LSB fragile watermarking.
 
-## Implementasi Referensi (Python)
+## Riwayat Implementasi
 
-Folder `app/`, `core/`, `tests/`, dan `tools/` berisi implementasi Python/Streamlit
-asli beserta matriks uji dan laporan hasil. Kode ini dipertahankan sebagai acuan
-algoritma selama migrasi ke Laravel dan akan dihapus setelah migrasi dinyatakan
-selesai (lihat rencana migrasi).
+Versi awal proyek ini dibangun dengan Python, NumPy, Pillow, OpenCV, dan Streamlit.
+Implementasi tersebut sudah dipensiunkan setelah migrasi ke Laravel selesai;
+rincian keputusan dan hasil benchmark-nya terdokumentasi di
+[`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md). Laporan hasil
+pengujian versi lama tetap diarsipkan di
+[`docs/hasil_pengujian.md`](docs/hasil_pengujian.md).
 
-```bash
-streamlit run app/main.py   # versi lama
-pytest                      # 118 test matriks uji
-```
-
-Laporan hasil pengujian versi Python ada di
-[`docs/hasil_pengujian.md`](docs/hasil_pengujian.md), dihasilkan oleh
-`python scripts/generate_report.py`.
