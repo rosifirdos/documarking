@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from core import ber, embed, extract, prepare_watermark
+from core import ber, embed, extract, prepare_watermark, verify
+from core.detector import STATUS_TAMPERED, STATUS_VERIFIED, VerificationResult
 from core.metrics import psnr
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
@@ -185,3 +186,94 @@ def test_prepare_watermark_rejects_bad_target() -> None:
     logo = np.zeros((10, 10), dtype=np.uint8)
     with pytest.raises(ValueError):
         prepare_watermark(logo, (0, 100))
+
+
+# ------------------------------------------------------- verify (Fase 2)
+
+
+def test_verify_intact_image_is_verified(image: np.ndarray, wm: np.ndarray) -> None:
+    """DoD: citra utuh → status VERIFIED, BER 0%, xor_map kosong."""
+    watermarked = embed(image, wm)
+    result = verify(watermarked, wm)
+
+    assert isinstance(result, VerificationResult)
+    assert result.status == STATUS_VERIFIED
+    assert result.is_verified
+    assert result.ber == 0.0
+    assert result.tamper_rate == 0.0
+    assert result.xor_map.shape == wm.shape
+    assert result.xor_map.dtype == np.uint8
+    assert result.xor_map.sum() == 0
+    assert np.array_equal(result.wm_extracted, wm)
+
+
+def test_verify_single_pixel_tamper_is_detected(image: np.ndarray, wm: np.ndarray) -> None:
+    """DoD: 1 piksel diubah → status TAMPERED, xor_map akurat piksel-per-piksel."""
+    watermarked = embed(image, wm)
+    tampered = watermarked.copy()
+    tampered[9, 33, 0] ^= 1
+
+    result = verify(tampered, wm)
+    assert result.status == STATUS_TAMPERED
+    assert not result.is_verified
+    assert result.xor_map.sum() == 1
+    assert result.xor_map[9, 33] == 1
+    assert result.ber == pytest.approx(100.0 / wm.size)
+
+
+def test_verify_deletion_region_is_localized(image: np.ndarray, wm: np.ndarray) -> None:
+    """Area yang dihapus (fill solid 0) → error HANYA di dalam area tersebut."""
+    watermarked = embed(image, wm)
+    tampered = watermarked.copy()
+    x0, y0, x1, y1 = 8, 12, 24, 28
+    tampered[y0:y1, x0:x1, 0] = 0  # deletion: LSB area jadi semua 0
+
+    result = verify(tampered, wm)
+    region = np.zeros_like(wm, dtype=bool)
+    region[y0:y1, x0:x1] = True
+
+    assert result.status == STATUS_TAMPERED
+    assert result.ber > 0.0
+    # Tidak ada error di luar area manipulasi...
+    assert result.xor_map[~region].sum() == 0
+    # ...dan error di dalam area = piksel yang watermark-nya bernilai 1.
+    assert np.array_equal(result.xor_map.astype(bool), region & wm.astype(bool))
+
+
+def test_verify_global_change_spreads_everywhere(
+    rng: np.random.Generator, wm: np.ndarray
+) -> None:
+    """Perubahan global +1 di kanal R membalik LSB hampir di seluruh citra."""
+    photo = rng.integers(0, 250, size=(64, 64, 3), dtype=np.uint8)  # hindari clip 255
+    watermarked = embed(photo, wm)
+
+    brighter = watermarked.copy()
+    brighter[:, :, 0] = np.clip(brighter[:, :, 0].astype(np.int16) + 1, 0, 255)
+
+    result = verify(brighter, wm)
+    assert result.status == STATUS_TAMPERED
+    assert result.ber == pytest.approx(100.0)  # semua LSB terbalik
+
+
+def test_verify_rejects_wm_shape_mismatch(image: np.ndarray) -> None:
+    with pytest.raises(ValueError):
+        verify(image, np.zeros((32, 32), dtype=np.uint8))
+
+
+def test_verify_rejects_non_binary_reference(image: np.ndarray) -> None:
+    with pytest.raises(ValueError):
+        verify(image, np.full((64, 64), 2, dtype=np.uint8))
+
+
+def test_verify_rejects_non_rgb(image: np.ndarray, wm: np.ndarray) -> None:
+    with pytest.raises(ValueError):
+        verify(image[:, :, 0], wm)
+
+
+def test_verify_does_not_mutate_inputs(image: np.ndarray, wm: np.ndarray) -> None:
+    watermarked = embed(image, wm)
+    img_copy = watermarked.copy()
+    wm_copy = wm.copy()
+    verify(watermarked, wm)
+    assert np.array_equal(watermarked, img_copy)
+    assert np.array_equal(wm, wm_copy)

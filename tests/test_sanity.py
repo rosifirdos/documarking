@@ -47,17 +47,15 @@ def test_attack_kinds_match_prd() -> None:
 
 
 def test_stub_contract_types() -> None:
-    """Stub fase yang belum dikerjakan (2–4) harus tetap menaati kontrak."""
+    """Stub fase yang belum dikerjakan (3–4) harus tetap menaati kontrak."""
     import numpy as np
 
     from core.attacks import apply_attack
-    from core.detector import verify
     from core.visualize import render_tamper_overlay
 
     img = np.zeros((4, 4, 3), dtype=np.uint8)
     wm = np.zeros((4, 4), dtype=np.uint8)
     fns = [
-        (verify, (img, wm)),
         (apply_attack, (img, "noise")),
         (render_tamper_overlay, (img, wm)),
     ]
