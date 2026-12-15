@@ -23,7 +23,7 @@
                 <p>Citra uji dan pola referensi harus berasal dari watermark yang sama.</p>
             </div>
 
-            <form class="panel-body" method="POST" action="{{ route('studio.verify.store') }}" enctype="multipart/form-data">
+            <form class="panel-body" method="POST" action="{{ route('studio.verify.store') }}" enctype="multipart/form-data" data-busy-form>
                 @csrf
 
                 <div class="field">
@@ -100,10 +100,12 @@
                 </div>
 
                 <div class="panel-foot" style="margin: 18px -22px -22px;">
-                    <button class="btn btn-primary" type="submit">
-                        Periksa keaslian
+                    <button class="btn btn-primary" type="submit" data-busy-button data-busy-label="Memeriksa keaslian…">
+                        <span data-busy-text>Periksa keaslian</span>
                         <svg class="i-arrow" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" /></svg>
+                        <svg class="i-spinner" viewBox="0 0 20 20" aria-hidden="true" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="2" opacity="0.25" /><path d="M17.5 10A7.5 7.5 0 0 0 10 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
                     </button>
+                    <span class="busy-note" data-busy-status role="status" aria-live="polite"></span>
                 </div>
             </form>
         </section>
