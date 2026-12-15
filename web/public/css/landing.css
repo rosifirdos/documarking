@@ -3149,16 +3149,21 @@ section {
 }
 
 .work-grid--single {
-  grid-template-columns: minmax(0, 760px);
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  max-width: none;
 }
 
 .work-grid--single .work-copy {
   max-width: none;
 }
 
+.work-grid--single .work-copy h2 {
+  max-width: none;
+}
+
 .work-grid--single .work-copy > p {
-  max-width: 68ch;
+  max-width: none;
 }
 
 @media (max-width: 860px) {
