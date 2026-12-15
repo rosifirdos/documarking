@@ -38,6 +38,37 @@
     });
   }
 
+  /* ------------------------ Nav protection dropdown ------------------------ */
+  const proteksiToggle = document.getElementById("nav-proteksi-toggle");
+  const proteksiMenu = document.getElementById("nav-proteksi-menu");
+
+  const setProteksiMenu = (open) => {
+    if (!proteksiToggle || !proteksiMenu) return;
+    proteksiToggle.setAttribute("aria-expanded", String(open));
+    proteksiMenu.hidden = !open;
+  };
+
+  if (proteksiToggle && proteksiMenu) {
+    proteksiToggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setProteksiMenu(proteksiToggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    proteksiMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setProteksiMenu(false));
+    });
+
+    document.addEventListener("click", (event) => {
+      if (proteksiMenu.hidden) return;
+      if (proteksiMenu.contains(event.target) || proteksiToggle.contains(event.target)) return;
+      setProteksiMenu(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setProteksiMenu(false);
+    });
+  }
+
   /* --------------------------- Demo simulator --------------------------- */
   const previewStage = document.getElementById("preview-stage");
   const previewState = document.getElementById("preview-state");
@@ -95,7 +126,7 @@
         floatTitle: "STATUS: TERMANIPULASI",
         floatSub: "Piksel rusak: 1.204 · BER 12.48%",
         bad: true,
-        live: "Simulasi serangan: area edit terdeteksi, BER 12,48 persen, status termanipulasi.",
+        live: "Simulasi perubahan: area edit terdeteksi, BER 12,48 persen, status termanipulasi.",
       },
     },
     document: {

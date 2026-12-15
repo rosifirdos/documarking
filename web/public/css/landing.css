@@ -2994,3 +2994,147 @@ section {
     width: 100%;
   }
 }
+
+/* ------------------------------ 13. Nav protection dropdown ------------------------------ */
+.nav-action {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.nav-dropdown-toggle .i-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.22s var(--ease);
+}
+
+.nav-dropdown-toggle[aria-expanded="true"] .i-chevron {
+  transform: rotate(180deg);
+}
+
+.nav-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 70;
+  display: grid;
+  gap: 2px;
+  width: 292px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid rgba(21, 50, 75, 0.08);
+  box-shadow: 0 24px 48px -22px rgba(21, 50, 75, 0.4);
+}
+
+.nav-dropdown[hidden] {
+  display: none;
+}
+
+.nav-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+  border-radius: 10px;
+  transition: background-color 0.2s var(--ease);
+}
+
+.nav-dropdown__item:hover,
+.nav-dropdown__item:focus-visible {
+  background: var(--bg-soft);
+}
+
+.nav-dropdown__icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--blue);
+  background: var(--blue-wash);
+}
+
+.nav-dropdown__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-dropdown__icon--doc {
+  color: var(--green-deep);
+  background: var(--green-wash);
+}
+
+.nav-dropdown__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nav-dropdown__copy strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.3;
+}
+
+.nav-dropdown__copy small {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--slate);
+}
+
+.mobile-proteksi {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(21, 50, 75, 0.08);
+}
+
+.mobile-proteksi__label {
+  padding: 0 12px 2px;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--slate);
+}
+
+.mobile-menu .mobile-proteksi .btn {
+  margin-top: 0;
+  width: 100%;
+}
+
+@media (max-width: 1020px) {
+  .nav-action {
+    margin-left: auto;
+  }
+
+  .nav-action .btn-nav {
+    margin-left: 0;
+  }
+
+  .nav-toggle {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .nav-action {
+    display: none;
+  }
+
+  .nav-toggle {
+    margin-left: auto;
+  }
+}
+
+.btn .btn-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}

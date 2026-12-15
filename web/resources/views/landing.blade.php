@@ -29,15 +29,34 @@
           <nav class="nav-links" aria-label="Navigasi utama">
             <a href="#cara-kerja">Cara Kerja</a>
             <a href="#modul">Modul</a>
-            <a href="#uji-serangan">Uji Serangan</a>
-            <a href="#edukasi">Edukasi HAKI</a>
-            <a href="{{ route('dokumen.lindungi') }}">Dokumen</a>
           </nav>
     
-          <a class="btn btn-primary btn-nav" href="{{ route('studio.embed') }}">
-            Mulai Proteksi
-            <svg class="i-arrow" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" /></svg>
-          </a>
+          <div class="nav-action">
+            <button class="btn btn-primary btn-nav nav-dropdown-toggle" type="button" id="nav-proteksi-toggle" aria-expanded="false" aria-controls="nav-proteksi-menu" aria-haspopup="true">
+              Mulai Proteksi
+              <svg class="i-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" /></svg>
+            </button>
+            <div class="nav-dropdown" id="nav-proteksi-menu" hidden>
+              <a class="nav-dropdown__item" href="{{ route('studio.embed') }}">
+                <span class="nav-dropdown__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="m4 16 4.8-4.8a2 2 0 0 1 2.8 0L20 19.5" /><circle cx="15.5" cy="9" r="1.6" /></svg>
+                </span>
+                <span class="nav-dropdown__copy">
+                  <strong>Citra Digital</strong>
+                  <small>PNG, JPG, WebP · watermark LSB</small>
+                </span>
+              </a>
+              <a class="nav-dropdown__item" href="{{ route('dokumen.lindungi') }}">
+                <span class="nav-dropdown__icon nav-dropdown__icon--doc" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.2h7.2l4 4v13.6h-11.2z" /><path d="M13.7 3.2v4h4" /><path d="M9.2 12h5.6M9.2 15.2h4.2" /></svg>
+                </span>
+                <span class="nav-dropdown__copy">
+                  <strong>Dokumen PDF &amp; DOCX</strong>
+                  <small>Watermark transparan + SHA-256</small>
+                </span>
+              </a>
+            </div>
+          </div>
     
           <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Buka menu navigasi">
             <span></span><span></span><span></span>
@@ -48,10 +67,17 @@
           <nav aria-label="Navigasi seluler">
             <a href="#cara-kerja">Cara Kerja</a>
             <a href="#modul">Modul</a>
-            <a href="#uji-serangan">Uji Serangan</a>
-            <a href="#edukasi">Edukasi HAKI</a>
-            <a href="{{ route('dokumen.lindungi') }}">Dokumen</a>
-            <a class="btn btn-primary" href="{{ route('studio.embed') }}">Mulai Proteksi</a>
+            <div class="mobile-proteksi">
+              <span class="mobile-proteksi__label">Mulai Watermarking</span>
+              <a class="btn btn-primary" href="{{ route('studio.embed') }}">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="m4 16 4.8-4.8a2 2 0 0 1 2.8 0L20 19.5" /><circle cx="15.5" cy="9" r="1.6" /></svg>
+                Citra Digital
+              </a>
+              <a class="btn btn-outline-navy" href="{{ route('dokumen.lindungi') }}">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.2h7.2l4 4v13.6h-11.2z" /><path d="M13.7 3.2v4h4" /><path d="M9.2 12h5.6M9.2 15.2h4.2" /></svg>
+                Dokumen PDF &amp; DOCX
+              </a>
+            </div>
           </nav>
         </div>
       </header>
@@ -182,7 +208,6 @@
         <section class="section work" id="cara-kerja" aria-labelledby="work-title">
           <div class="container work-grid">
             <div class="work-copy reveal" id="tentang-metode">
-              <span class="eyebrow"><i class="eyebrow__dot" aria-hidden="true"></i>Fitur Utama · Fragile Watermarking</span>
               <h2 class="h-upper" id="work-title">Proteksi Dokumen &amp; Karya Citra Secara Tersembunyi</h2>
               <p>Label watermark yang tercetak di pojok gambar atau footer dokumen mudah hilang begitu karya dipotong, diperkecil, atau halaman disusun ulang. VeriMark memindahkan perlindungan itu <strong>ke dalam berkas</strong>: pola biner fragil ditanam pada bit Least Significant citra, sementara dokumen PDF &amp; DOCX membawa lapisan pola transparan penuh di setiap halaman.</p>
               <p>Saat berkas diperiksa, pola diekstraksi dan dibandingkan dengan referensi. Pada citra, perbedaan sekecil satu bit sudah cukup untuk menandai lokasi manipulasi. Pada dokumen, selisih pola (BER) dan kecocokan hash SHA-256 di registry menentukan status <strong>VERIFIED</strong> atau <strong>TAMPERED</strong>.</p>
@@ -214,8 +239,8 @@
                 </li>
               </ul>
     
-              <a class="text-link text-link--lg" href="#uji-serangan">
-                Coba simulator verifikasi
+              <a class="text-link text-link--lg" href="{{ route('studio.verify') }}">
+                Coba verifikasi
                 <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" /></svg>
               </a>
             </div>
@@ -275,9 +300,9 @@
                       </span>
                     </div>
     
-                    <div class="demo-switch" role="group" aria-label="Simulasi uji serangan">
+                    <div class="demo-switch" role="group" aria-label="Simulasi perubahan media">
                       <button type="button" class="demo-btn is-active" data-demo="clean" aria-pressed="true">Media asli</button>
-                      <button type="button" class="demo-btn" data-demo="attacked" aria-pressed="false">Setelah serangan</button>
+                      <button type="button" class="demo-btn" data-demo="attacked" aria-pressed="false">Setelah diubah</button>
                     </div>
                   </div>
     
@@ -332,7 +357,6 @@
         <section class="section modules" id="modul" aria-labelledby="modules-title">
           <div class="container">
             <header class="section-head reveal">
-              <span class="eyebrow">Dua Modul Proteksi</span>
               <h2 class="h-upper" id="modules-title">Citra Digital &amp; Dokumen dalam Satu Platform</h2>
               <p>Pilih alur sesuai berkas Anda. Keduanya memakai pola logo yang sama sebagai watermark tak kasat mata dengan mekanisme verifikasi yang disesuaikan.</p>
             </header>
@@ -350,8 +374,8 @@
                 <ul class="module-list">
                   <li>Format PNG, JPG, dan WebP</li>
                   <li>PSNR &gt; 45 dB, tampilan nyaris tanpa perubahan</li>
-                  <li>Tamper map untuk serangan brightness, deletion, insertion</li>
-                  <li>Verifikasi BER dan simulasi serangan interaktif</li>
+                  <li>Tamper map untuk perubahan brightness, deletion, insertion</li>
+                  <li>Verifikasi BER dan simulasi perubahan interaktif</li>
                 </ul>
                 <div class="module-actions">
                   <a class="btn btn-primary" href="{{ route('studio.embed') }}">
@@ -411,7 +435,6 @@
               </div>
     
               <div class="banner-inner">
-                <span class="eyebrow eyebrow--light">Edukasi HAKI</span>
                 <h2 class="h-upper banner-title" id="awareness-title">Stop Pembajakan &amp; Manipulasi Citra dan Dokumen Digital</h2>
                 <p class="banner-copy">Gambar dan dokumen di internet mudah diunduh, disunting, lalu diklaim tanpa izin. Tanpa perlindungan yang melekat pada piksel dan halaman berkas, kreator kehilangan hak cipta dan bukti digital kehilangan validitasnya.</p>
     
@@ -454,7 +477,6 @@
         <section class="section audience" aria-labelledby="audience-title">
           <div class="container">
             <header class="section-head reveal">
-              <span class="eyebrow">Who We Serve</span>
               <h2 class="h-upper" id="audience-title">Untuk Siapa VeriMark Dirancang</h2>
               <p>Tiga kelompok yang paling sering menghadapi risiko klaim sepihak dan manipulasi citra maupun dokumen bukti digital.</p>
             </header>
@@ -526,7 +548,7 @@
             <h3>Jelajahi</h3>
             <a href="#cara-kerja">Cara Kerja</a>
             <a href="#modul">Modul Proteksi</a>
-            <a href="#uji-serangan">Uji Serangan</a>
+            <a href="#uji-serangan">Cek Perubahan</a>
             <a href="#edukasi">Edukasi HAKI</a>
           </nav>
     
