@@ -412,28 +412,38 @@ section {
   display: none;
   width: 42px;
   height: 42px;
+  flex: 0 0 auto;
   margin-left: auto;
   border-radius: 12px;
   border: 1px solid rgba(21, 50, 75, 0.14);
   background: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   padding: 0;
-  place-items: center;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   flex-direction: column;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.nav-toggle:hover,
+.nav-toggle:focus-visible {
+  background: #fff;
+  border-color: rgba(21, 50, 75, 0.24);
 }
 
 .nav-toggle span {
   display: block;
-  width: 17px;
-  height: 1.7px;
+  width: 18px;
+  height: 2px;
   border-radius: 2px;
   background: var(--navy);
   transition: transform 0.22s var(--ease), opacity 0.22s var(--ease);
 }
 
 .nav-toggle[aria-expanded="true"] span:nth-child(1) {
-  transform: translateY(5.7px) rotate(45deg);
+  transform: translateY(7px) rotate(45deg);
 }
 
 .nav-toggle[aria-expanded="true"] span:nth-child(2) {
@@ -441,7 +451,7 @@ section {
 }
 
 .nav-toggle[aria-expanded="true"] span:nth-child(3) {
-  transform: translateY(-5.7px) rotate(-45deg);
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 .mobile-menu {
