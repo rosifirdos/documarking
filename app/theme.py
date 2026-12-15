@@ -1,9 +1,13 @@
 """Tema visual VeriMark — sistem desain & komponen HTML untuk Streamlit.
 
-Semua warna, radius, dan tipografi dikunci sebagai token di ``CSS`` agar
-tampilan konsisten. Komponen kecil (hero, kartu metrik, badge status, empty
-state) dirender sebagai HTML agar tidak bergantung pada komponen bawaan
-Streamlit.
+Arah desain: *berkas pemeriksaan*. Kanvas kertas sejuk, permukaan putih,
+garis rambut tipis, judul serif editorial (Newsreader), dan angka monospace.
+Warna semantik dipakai hanya untuk status: teal = integritas, hijau = asli,
+crimson = termanipulasi, amber = peringatan.
+
+Token dasar (warna, radius, font) hidup di ``.streamlit/config.toml`` sebagai
+tema native Streamlit. ``CSS`` di bawah hanya menata komponen kustom dan
+merapikan detail yang tidak dijangkau opsi tema.
 """
 
 from __future__ import annotations
@@ -14,30 +18,51 @@ from collections.abc import Iterable, Mapping
 import streamlit as st
 
 # Token desain — dipakai baik oleh CSS maupun komponen Python.
-ACCENT = "#2dd4bf"
-ACCENT_2 = "#38bdf8"
-OK = "#34d399"
-BAD = "#fb7185"
-WARN = "#fbbf24"
+ACCENT = "#0e7a6a"
+ACCENT_2 = "#2a5b8e"
+OK = "#17795e"
+BAD = "#b8324b"
+WARN = "#9a6b10"
 
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;700&display=swap');
 
 :root {
-  --vm-bg: #070b13;
-  --vm-text: #e8eef8;
-  --vm-muted: #95a4bd;
-  --vm-border: rgba(255, 255, 255, 0.09);
-  --vm-panel: rgba(255, 255, 255, 0.035);
-  --vm-panel-2: rgba(255, 255, 255, 0.06);
-  --vm-accent: #2dd4bf;
-  --vm-accent-2: #38bdf8;
-  --vm-indigo: #818cf8;
-  --vm-ok: #34d399;
-  --vm-bad: #fb7185;
-  --vm-warn: #fbbf24;
-  --vm-radius: 18px;
+  /* Permukaan */
+  --vm-canvas: #f3f7f5;
+  --vm-surface: #ffffff;
+  --vm-sunken: #edf2f0;
+
+  /* Teks */
+  --vm-ink: #13201d;
+  --vm-muted: #5f706c;
+  --vm-faint: #667570;
+
+  /* Garis */
+  --vm-line: #dfe7e4;
+  --vm-line-strong: #cbd8d3;
+
+  /* Aksen & status */
+  --vm-accent: #0e7a6a;
+  --vm-accent-deep: #0a5c50;
+  --vm-accent-wash: #e9f4f1;
+  --vm-ok: #17795e;
+  --vm-ok-wash: #eaf5f0;
+  --vm-bad: #b8324b;
+  --vm-bad-wash: #fdeef0;
+  --vm-warn: #9a6b10;
+  --vm-warn-wash: #fdf4e4;
+  --vm-info: #2a5b8e;
+  --vm-info-wash: #edf2fa;
+
+  /* Bentuk */
+  --vm-radius: 16px;
+  --vm-radius-sm: 12px;
+  --vm-shadow: 0 1px 2px rgba(19, 32, 29, 0.05), 0 12px 28px -22px rgba(19, 32, 29, 0.45);
+
+  /* Tipografi */
   --vm-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --vm-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --vm-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
 }
 
@@ -48,10 +73,10 @@ html, body, .stApp, [class*="css"] {
 
 .stApp {
   background:
-    radial-gradient(1100px 560px at 12% -10%, rgba(45, 212, 191, 0.10), transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, rgba(129, 140, 248, 0.12), transparent 55%),
-    linear-gradient(180deg, #070b13 0%, #0a101d 100%);
-  color: var(--vm-text);
+    radial-gradient(900px 420px at 8% -8%, rgba(14, 122, 106, 0.055), transparent 62%),
+    radial-gradient(760px 380px at 100% 0%, rgba(42, 91, 142, 0.05), transparent 58%),
+    var(--vm-canvas);
+  color: var(--vm-ink);
 }
 
 [data-testid="stHeader"] {
@@ -59,16 +84,42 @@ html, body, .stApp, [class*="css"] {
 }
 
 .block-container {
-  max-width: 1240px;
-  padding-top: 1.6rem;
-  padding-bottom: 3.5rem;
+  max-width: 1180px;
+  padding-top: 1.7rem;
+  padding-bottom: 3rem;
 }
 
-h1, h2, h3, h4, h5, h6, p, span, label, li {
-  color: var(--vm-text);
+/* Serif hanya untuk judul besar; label antarmuka tetap sans. */
+h1, h2 {
+  font-family: var(--vm-display);
+  color: var(--vm-ink);
+  letter-spacing: -0.01em;
 }
 
-a { color: var(--vm-accent); }
+h3, h4, h5, h6 {
+  font-family: var(--vm-font);
+  color: var(--vm-ink);
+  letter-spacing: -0.005em;
+}
+
+p, span, label, li {
+  color: var(--vm-ink);
+}
+
+a {
+  color: var(--vm-accent-deep);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(14, 122, 106, 0.35);
+}
+
+a:hover {
+  border-bottom-color: var(--vm-accent);
+}
+
+/* Anchor judul bawaan Streamlit: jangan diberi garis bawah tautan. */
+h1 a, h2 a, h3 a, h4 a, h5 a, h6 a {
+  border-bottom: 0;
+}
 
 [data-testid="stCaptionContainer"] p,
 .stCaptionContainer p,
@@ -77,17 +128,24 @@ small {
 }
 
 hr {
-  border-color: var(--vm-border);
+  border-color: var(--vm-line);
 }
 
 /* ---------- Sidebar ---------- */
 [data-testid="stSidebar"] {
-  background: rgba(255, 255, 255, 0.018);
-  border-right: 1px solid var(--vm-border);
+  background: #eff4f2;
+  border-right: 1px solid var(--vm-line);
 }
 
 [data-testid="stSidebar"] .block-container {
   padding-top: 1.2rem;
+}
+
+[data-testid="stSidebar"] h4 {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--vm-muted);
+  margin-bottom: 0.35rem;
 }
 
 /* ---------- Tabs sebagai segmented control ---------- */
@@ -95,12 +153,12 @@ hr {
 .stTabs [data-baseweb="tab-list"] {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--vm-border);
+  gap: 4px;
+  background: var(--vm-sunken);
+  border: 1px solid var(--vm-line);
   border-radius: 14px;
-  padding: 6px;
-  margin-bottom: 1.4rem;
+  padding: 5px;
+  margin-bottom: 1.5rem;
 }
 
 .stTabs [data-testid="stTab"],
@@ -110,14 +168,14 @@ hr {
   align-items: center;
   justify-content: center;
   height: auto;
-  padding: 10px 22px;
+  padding: 10px 18px;
   border-radius: 10px;
   font-weight: 600;
   font-size: 14px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   color: var(--vm-muted);
   background: transparent;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .stTabs [data-testid="stTab"] p,
@@ -125,24 +183,26 @@ hr {
   margin: 0;
   color: inherit !important;
   font-weight: inherit;
+  font-size: inherit;
 }
 
 .stTabs [data-testid="stTab"]:hover,
 .stTabs [role="tab"]:hover {
-  color: var(--vm-text);
-  background: rgba(255, 255, 255, 0.04);
+  color: var(--vm-ink);
+  background: rgba(255, 255, 255, 0.7);
 }
 
 .stTabs [role="tab"][aria-selected="true"],
 .stTabs [data-testid="stTab"][aria-selected="true"],
 .stTabs [aria-selected="true"] {
-  background: linear-gradient(135deg, var(--vm-accent), var(--vm-accent-2)) !important;
-  color: #04121a !important;
+  background: var(--vm-surface) !important;
+  color: var(--vm-accent-deep) !important;
+  box-shadow: 0 1px 2px rgba(19, 32, 29, 0.08);
 }
 
 .stTabs [role="tab"][aria-selected="true"] p,
 .stTabs [data-testid="stTab"][aria-selected="true"] p {
-  color: #04121a !important;
+  color: var(--vm-accent-deep) !important;
 }
 
 .stTabs .react-aria-SelectionIndicator,
@@ -154,36 +214,37 @@ hr {
 /* ---------- Tombol ---------- */
 .stButton > button,
 .stDownloadButton > button {
-  border-radius: 12px;
-  border: 1px solid var(--vm-border);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--vm-text);
+  border-radius: 10px;
+  border: 1px solid var(--vm-line-strong);
+  background: var(--vm-surface);
+  color: var(--vm-ink);
   font-weight: 600;
-  padding: 0.55rem 1.1rem;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  padding: 0.5rem 1rem;
+  box-shadow: 0 1px 2px rgba(19, 32, 29, 0.04);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .stButton > button:hover,
 .stDownloadButton > button:hover {
-  border-color: rgba(45, 212, 191, 0.55);
-  background: rgba(45, 212, 191, 0.10);
-  color: #d6fff8;
-  transform: translateY(-1px);
+  border-color: var(--vm-accent);
+  background: var(--vm-accent-wash);
+  color: var(--vm-accent-deep);
 }
 
 [data-testid="stBaseButton-primary"] {
-  background: linear-gradient(135deg, var(--vm-accent), var(--vm-accent-2)) !important;
-  border: 1px solid transparent !important;
-  color: #04121a !important;
-  box-shadow: 0 10px 26px rgba(45, 212, 191, 0.18);
+  background: var(--vm-accent) !important;
+  border: 1px solid var(--vm-accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -14px rgba(14, 122, 106, 0.9);
 }
 
 [data-testid="stBaseButton-primary"]:hover {
-  filter: brightness(1.05);
-  color: #04121a !important;
+  background: var(--vm-accent-deep) !important;
+  border-color: var(--vm-accent-deep) !important;
+  color: #ffffff !important;
 }
 
-/* ---------- Fokus keyboard (jangan hilangkan outline tanpa pengganti) ---------- */
+/* ---------- Fokus keyboard ---------- */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -193,24 +254,29 @@ input:focus-visible,
   outline-offset: 2px !important;
 }
 
-/* ---------- Kontainer berbingkai ---------- */
-div[data-testid="stVerticalBlockBorderWrapper"] {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
-  border: 1px solid var(--vm-border) !important;
+/* ---------- Panel berbingkai (st.container(border=True, key="vm-panel-*")) ---------- */
+[class*="st-key-vm-panel"] {
+  background: var(--vm-surface);
+  border: 1px solid var(--vm-line) !important;
   border-radius: var(--vm-radius);
+  box-shadow: var(--vm-shadow);
 }
 
 /* ---------- Input & uploader ---------- */
 [data-testid="stFileUploaderDropzone"] {
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px dashed rgba(255, 255, 255, 0.18);
-  border-radius: 14px;
-  transition: border-color 0.18s ease, background 0.18s ease;
+  background: #fbfdfc;
+  border: 1px dashed var(--vm-line-strong);
+  border-radius: var(--vm-radius-sm);
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 [data-testid="stFileUploaderDropzone"]:hover {
-  border-color: rgba(45, 212, 191, 0.5);
-  background: rgba(45, 212, 191, 0.05);
+  border-color: var(--vm-accent);
+  background: var(--vm-accent-wash);
+}
+
+[data-testid="stFileUploaderDropzone"] small {
+  color: var(--vm-muted);
 }
 
 [data-baseweb="input"],
@@ -220,74 +286,81 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 [data-testid="stTextInputContainer"],
 [data-testid="stSelectbox"] [role="group"],
 [data-testid="stMultiSelect"] [role="group"] {
-  background: rgba(255, 255, 255, 0.04) !important;
-  border-color: var(--vm-border) !important;
+  background: var(--vm-surface) !important;
+  border-color: var(--vm-line-strong) !important;
   border-radius: 10px !important;
-  color: var(--vm-text) !important;
+  color: var(--vm-ink) !important;
 }
 
 [data-testid="stNumberInputContainer"] button {
-  color: var(--vm-text);
+  color: var(--vm-ink);
 }
 
 [data-testid="stNumberInputContainer"] button:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--vm-sunken);
 }
 
 [role="listbox"],
 [data-baseweb="popover"] {
-  background: #0f1522 !important;
-  color: var(--vm-text) !important;
-  border: 1px solid var(--vm-border) !important;
+  background: var(--vm-surface) !important;
+  color: var(--vm-ink) !important;
+  border: 1px solid var(--vm-line) !important;
+  box-shadow: 0 14px 34px -20px rgba(19, 32, 29, 0.55);
 }
 
 [role="option"] {
-  color: var(--vm-text) !important;
+  color: var(--vm-ink) !important;
 }
 
 [role="option"]:hover,
 [role="option"][aria-selected="true"] {
-  background: rgba(45, 212, 191, 0.16) !important;
+  background: var(--vm-accent-wash) !important;
+  color: var(--vm-accent-deep) !important;
 }
 
 input, textarea {
-  color: var(--vm-text) !important;
+  color: var(--vm-ink) !important;
 }
 
 [data-testid="stSlider"] [role="slider"] {
-  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.25);
+  box-shadow: 0 0 0 2px rgba(14, 122, 106, 0.2);
 }
 
 [data-testid="stAlert"] {
-  border-radius: 14px;
-  border: 1px solid var(--vm-border);
+  border-radius: var(--vm-radius-sm);
 }
 
 [data-testid="stExpander"] {
-  border: 1px solid var(--vm-border);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--vm-line);
+  border-radius: var(--vm-radius-sm);
+  background: var(--vm-surface);
 }
 
 /* ---------- Gambar ---------- */
 [data-testid="stImage"] img {
-  border-radius: 14px;
-  border: 1px solid var(--vm-border);
+  border-radius: var(--vm-radius-sm);
+  border: 1px solid var(--vm-line);
   display: block;
+  background: var(--vm-surface);
+}
+
+[data-testid="stImageCaption"] {
+  color: var(--vm-muted) !important;
+  font-size: 12.5px;
 }
 
 /* ---------- Komponen kustom ---------- */
 .vm-hero {
   position: relative;
   overflow: hidden;
-  padding: 30px 32px 26px;
-  border-radius: 24px;
-  border: 1px solid var(--vm-border);
+  padding: 30px 32px 28px;
+  border-radius: 22px;
+  border: 1px solid var(--vm-line);
   background:
-    radial-gradient(600px 300px at 8% 0%, rgba(45, 212, 191, 0.14), transparent 60%),
-    radial-gradient(520px 260px at 92% 10%, rgba(129, 140, 248, 0.12), transparent 55%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012));
+    radial-gradient(620px 300px at 6% 0%, rgba(14, 122, 106, 0.07), transparent 62%),
+    linear-gradient(180deg, #ffffff, #fbfdfc);
   margin-bottom: 22px;
+  box-shadow: var(--vm-shadow);
 }
 
 .vm-hero::after {
@@ -295,11 +368,11 @@ input, textarea {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 34px 34px;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 78%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 78%);
+    linear-gradient(rgba(19, 32, 29, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(19, 32, 29, 0.045) 1px, transparent 1px);
+  background-size: 30px 30px;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 72%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 72%);
   pointer-events: none;
 }
 
@@ -310,93 +383,106 @@ input, textarea {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .vm-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--vm-accent), var(--vm-accent-2));
-  color: #04121a;
-  font-weight: 800;
-  font-size: 17px;
-  box-shadow: 0 8px 20px rgba(45, 212, 191, 0.25);
+  background: var(--vm-accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
 }
 
 .vm-wordmark {
-  font-weight: 800;
-  font-size: 18px;
-  letter-spacing: -0.02em;
-}
-
-.vm-pill {
-  font-family: var(--vm-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--vm-muted);
-  border: 1px solid var(--vm-border);
-  padding: 5px 11px;
-  border-radius: 999px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
 }
 
 .vm-hero h1 {
   position: relative;
   z-index: 1;
-  font-size: clamp(26px, 3.6vw, 40px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  font-weight: 800;
+  font-family: var(--vm-display);
+  font-size: clamp(27px, 3.5vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  font-weight: 600;
   margin: 0 0 10px;
+  max-width: 22ch;
   text-wrap: balance;
-}
-
-.vm-grad {
-  background: linear-gradient(92deg, var(--vm-accent), var(--vm-accent-2) 55%, var(--vm-indigo));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--vm-ink);
 }
 
 .vm-hero p {
   position: relative;
   z-index: 1;
   margin: 0;
-  max-width: 76ch;
+  max-width: 68ch;
   color: var(--vm-muted);
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
-.vm-chips {
+/* Alur tiga langkah: memang berurutan, jadi nomornya informatif. */
+.vm-steps {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: vm-step;
+}
+
+.vm-steps li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--vm-line);
+  border-radius: var(--vm-radius-sm);
+  background: rgba(255, 255, 255, 0.78);
 }
 
-.vm-chip {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--vm-text);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--vm-border);
-  border-radius: 999px;
-  padding: 6px 12px;
+.vm-steps .n {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--vm-accent-wash);
+  color: var(--vm-accent-deep);
+  font-family: var(--vm-mono);
+  font-size: 11.5px;
+  font-weight: 700;
 }
 
-.vm-chip b {
-  color: var(--vm-accent);
+.vm-steps .t {
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.35;
+  color: var(--vm-ink);
+}
+
+.vm-steps .s {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--vm-muted);
 }
 
 .vm-sec {
-  margin: 2px 0 18px;
+  margin: 2px 0 20px;
 }
 
 .vm-kicker {
@@ -404,31 +490,27 @@ input, textarea {
   align-items: center;
   gap: 8px;
   font-family: var(--vm-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--vm-accent);
-  margin-bottom: 9px;
-}
-
-.vm-kicker::before {
-  content: "";
-  width: 18px;
-  height: 1px;
-  background: var(--vm-accent);
-  opacity: 0.7;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--vm-accent-deep);
+  background: var(--vm-accent-wash);
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 10px;
 }
 
 .vm-sec h2 {
-  font-size: 22px;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+  font-family: var(--vm-display);
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  font-weight: 600;
   margin: 0 0 6px;
+  color: var(--vm-ink);
 }
 
 .vm-sec p {
   margin: 0;
-  max-width: 82ch;
+  max-width: 74ch;
   color: var(--vm-muted);
   font-size: 14px;
   line-height: 1.6;
@@ -436,33 +518,33 @@ input, textarea {
 
 .vm-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin: 16px 0 6px;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 10px;
+  margin: 16px 0 8px;
 }
 
 .vm-metric {
-  padding: 15px 17px;
-  border-radius: 16px;
-  border: 1px solid var(--vm-border);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012));
+  padding: 14px 16px;
+  border-radius: var(--vm-radius-sm);
+  border: 1px solid var(--vm-line);
+  background: var(--vm-surface);
+  box-shadow: 0 1px 2px rgba(19, 32, 29, 0.04);
 }
 
 .vm-metric .k {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--vm-muted);
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 
 .vm-metric .v {
   font-family: var(--vm-mono);
-  font-size: 25px;
+  font-size: 23px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
-  color: var(--vm-text);
+  color: var(--vm-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -471,14 +553,14 @@ input, textarea {
   font-size: 12px;
   font-weight: 600;
   color: var(--vm-muted);
-  margin-left: 4px;
+  margin-left: 3px;
 }
 
 .vm-metric .h {
-  margin-top: 9px;
+  margin-top: 8px;
   font-size: 12px;
-  color: var(--vm-muted);
-  line-height: 1.4;
+  color: var(--vm-faint);
+  line-height: 1.45;
 }
 
 .vm-metric.ok .v { color: var(--vm-ok); }
@@ -488,27 +570,29 @@ input, textarea {
 .vm-verdict {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px 22px;
-  border-radius: 18px;
+  gap: 15px;
+  padding: 18px 20px;
+  border-radius: var(--vm-radius);
   border: 1px solid;
-  margin: 2px 0 4px;
+  margin: 2px 0 6px;
 }
 
 .vm-verdict .icon {
   flex: 0 0 auto;
-  width: 50px;
-  height: 50px;
-  border-radius: 15px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  font-size: 23px;
+  font-size: 20px;
+  font-weight: 700;
+  background: #ffffff;
 }
 
 .vm-verdict .t {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   margin-bottom: 3px;
 }
 
@@ -519,85 +603,96 @@ input, textarea {
 }
 
 .vm-verdict.ok {
-  border-color: rgba(52, 211, 153, 0.38);
-  background: linear-gradient(120deg, rgba(52, 211, 153, 0.14), rgba(52, 211, 153, 0.02));
+  background: var(--vm-ok-wash);
+  border-color: #c6e6d7;
 }
 
 .vm-verdict.ok .icon {
-  background: rgba(52, 211, 153, 0.16);
   color: var(--vm-ok);
+  border: 1px solid #c6e6d7;
 }
 
-.vm-verdict.ok .t { color: var(--vm-ok); }
+.vm-verdict.ok .t { color: #10603f; }
 
 .vm-verdict.bad {
-  border-color: rgba(251, 113, 133, 0.38);
-  background: linear-gradient(120deg, rgba(251, 113, 133, 0.14), rgba(251, 113, 133, 0.02));
+  background: var(--vm-bad-wash);
+  border-color: #f3cdd4;
 }
 
 .vm-verdict.bad .icon {
-  background: rgba(251, 113, 133, 0.16);
   color: var(--vm-bad);
+  border: 1px solid #f3cdd4;
 }
 
 .vm-verdict.bad .t { color: var(--vm-bad); }
 
 .vm-verdict.info {
-  border-color: rgba(45, 212, 191, 0.38);
-  background: linear-gradient(120deg, rgba(45, 212, 191, 0.14), rgba(45, 212, 191, 0.02));
+  background: var(--vm-info-wash);
+  border-color: #cfdff2;
 }
 
 .vm-verdict.info .icon {
-  background: rgba(45, 212, 191, 0.16);
-  color: var(--vm-accent);
+  color: var(--vm-info);
+  border: 1px solid #cfdff2;
 }
 
-.vm-verdict.info .t { color: var(--vm-accent); }
+.vm-verdict.info .t { color: var(--vm-info); }
 
 .vm-empty {
-  padding: 48px 26px;
+  padding: 44px 26px;
   text-align: center;
-  border: 1px dashed rgba(255, 255, 255, 0.15);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.015);
+  border: 1px dashed var(--vm-line-strong);
+  border-radius: var(--vm-radius);
+  background: #fbfdfc;
   color: var(--vm-muted);
 }
 
 .vm-empty .big {
-  font-size: 34px;
-  margin-bottom: 12px;
-  opacity: 0.85;
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--vm-accent-wash);
+  color: var(--vm-accent-deep);
+  font-size: 21px;
+  margin-bottom: 14px;
 }
 
 .vm-empty .t {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
-  color: var(--vm-text);
-  margin-bottom: 6px;
+  color: var(--vm-ink);
+  margin-bottom: 5px;
 }
 
 .vm-empty .s {
   font-size: 13px;
   line-height: 1.6;
-  max-width: 46ch;
+  max-width: 48ch;
   margin: 0 auto;
+  color: var(--vm-muted);
 }
 
 .vm-footer {
   margin-top: 34px;
-  padding-top: 18px;
-  border-top: 1px solid var(--vm-border);
+  padding-top: 16px;
+  border-top: 1px solid var(--vm-line);
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
   justify-content: space-between;
   font-size: 12px;
-  color: var(--vm-muted);
+  color: var(--vm-faint);
 }
 
 .vm-footer code {
   font-family: var(--vm-mono);
-  color: var(--vm-accent);
+  font-size: 11.5px;
+  color: var(--vm-accent-deep);
+  background: var(--vm-accent-wash);
+  border-radius: 5px;
+  padding: 1px 5px;
 }
 
 .vm-session {
@@ -616,16 +711,16 @@ input, textarea {
 }
 
 .vm-session .dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 99px;
   flex: 0 0 auto;
-  background: rgba(255, 255, 255, 0.2);
+  background: #c6d3ce;
 }
 
 .vm-session .dot.on {
   background: var(--vm-ok);
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+  box-shadow: 0 0 0 3px rgba(23, 121, 94, 0.14);
 }
 
 .vm-sidebrand {
@@ -634,31 +729,32 @@ input, textarea {
   gap: 10px;
   padding-bottom: 14px;
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--vm-border);
+  border-bottom: 1px solid var(--vm-line);
 }
 
 .vm-sidebrand .mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--vm-accent), var(--vm-accent-2));
-  color: #04121a;
-  font-weight: 800;
+  background: var(--vm-accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
 }
 
 .vm-sidebrand .wm {
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+  color: var(--vm-ink);
 }
 
 .vm-sidebrand .tag {
   font-family: var(--vm-mono);
   font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--vm-muted);
 }
 
@@ -666,7 +762,7 @@ input, textarea {
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: #cfdbd6;
   border-radius: 99px;
   border: 2px solid transparent;
   background-clip: content-box;
@@ -681,6 +777,28 @@ input, textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* Layar sempit: biarkan tab membungkus alih-alih tergeser keluar layar. */
+@media (max-width: 720px) {
+  .stTabs [role="tablist"] {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .stTabs [role="tab"] {
+    flex: 1 1 auto;
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+
+  .vm-hero {
+    padding: 24px 20px 22px;
+  }
+
+  .vm-hero h1 {
+    max-width: none;
+  }
+}
 """
 
 
@@ -690,26 +808,40 @@ def inject_theme() -> None:
 
 
 def hero() -> None:
-    """Header besar dengan identitas produk dan ringkasan fitur."""
+    """Header produk: judul, penjelasan satu paragraf, dan alur tiga langkah."""
     st.markdown(
         """
         <section class="vm-hero">
           <div class="vm-brandrow">
             <span class="vm-mark" aria-hidden="true">◆</span>
             <span class="vm-wordmark">VeriMark</span>
-            <span class="vm-pill">Fragile LSB Watermarking</span>
           </div>
-          <h1>Bukti digital yang <span class="vm-grad">bisa dibuktikan keasliannya.</span></h1>
+          <h1>Periksa keaslian bukti digital, piksel demi piksel.</h1>
           <p>
-            Sisipkan watermark tak kasat mata, simulasikan manipulasi, lalu lacak
-            piksel mana yang berubah. Satu alur kerja untuk arsip bukti digital
-            yang tamper-evident.
+            Sisipkan watermark tak terlihat ke sebuah citra. Kalau nanti ada yang
+            mengubah satu piksel saja, VeriMark menunjukkan bagian mana yang berubah
+            — bukan sekadar menilai “asli” atau “palsu”.
           </p>
-          <div class="vm-chips">
-            <span class="vm-chip"><b>1 bit</b> per piksel · kanal R</span>
-            <span class="vm-chip"><b>PSNR</b> &gt; 40 dB</span>
-            <span class="vm-chip"><b>Tamper</b> localization per piksel</span>
-          </div>
+          <ol class="vm-steps">
+            <li>
+              <span class="n" aria-hidden="true">1</span>
+              <span class="t">Sisipkan watermark
+                <span class="s">Citra dan logo menjadi satu berkas PNG bertanda.</span>
+              </span>
+            </li>
+            <li>
+              <span class="n" aria-hidden="true">2</span>
+              <span class="t">Simulasikan manipulasi
+                <span class="s">Coba hapus, tempel, ubah kecerahan, atau beri noise.</span>
+              </span>
+            </li>
+            <li>
+              <span class="n" aria-hidden="true">3</span>
+              <span class="t">Periksa keaslian
+                <span class="s">Lihat status akhir dan peta piksel yang rusak.</span>
+              </span>
+            </li>
+          </ol>
         </section>
         """,
         unsafe_allow_html=True,
@@ -717,7 +849,7 @@ def hero() -> None:
 
 
 def section(kicker: str, title: str, description: str = "") -> None:
-    """Judul bagian dengan kicker bergaya monospace."""
+    """Judul bagian dengan penanda langkah."""
     st.markdown(
         f"""
         <div class="vm-sec">
