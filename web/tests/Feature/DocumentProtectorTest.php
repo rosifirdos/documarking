@@ -6,9 +6,11 @@ use App\Services\Document\DocumentProtector;
 use App\Services\Document\DocumentRegistry;
 use App\Services\Document\DocumentType;
 use App\Services\Document\Docx\DocxWatermarker;
+use App\Services\Document\Pdf\PdfWatermarker;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Tests\Support\DocxFixture;
+use Tests\Support\PdfFixture;
 use Tests\TestCase;
 
 class DocumentProtectorTest extends TestCase
@@ -92,15 +94,30 @@ class DocumentProtectorTest extends TestCase
         $this->assertNotSame($first['record']['protected']['sha256'], $second['record']['protected']['sha256']);
     }
 
-    public function test_protect_rejects_pdf_for_now(): void
+    public function test_protect_watermarks_pdf_and_records_hash(): void
     {
+        config()->set('document.pattern_edge', 160);
+
         $path = $this->directory.DIRECTORY_SEPARATOR.'kontrak.pdf';
-        file_put_contents($path, "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n1 0 obj\n<<>>\nendobj\n");
+        file_put_contents($path, PdfFixture::bytes(2));
 
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Watermark PDF belum tersedia.');
+        $result = (new DocumentProtector)->protect($path, $this->writeLogo(), [
+            'recipient' => 'Budi Santoso',
+            'name' => 'kontrak.pdf',
+        ]);
 
-        (new DocumentProtector)->protect($path, $this->writeLogo());
+        $watermarker = new PdfWatermarker;
+
+        $this->assertSame(DocumentType::Pdf, $result['type']);
+        $this->assertSame('kontrak.pdf', $result['record']['original']['name']);
+        $this->assertSame($result['payload']->docId, $watermarker->readPayload($result['bytes'])?->docId);
+        $this->assertSame(2, $watermarker->pageCount($result['bytes']));
+        $this->assertSame(hash('sha256', $result['bytes']), $result['record']['protected']['sha256']);
+        $this->assertNotNull($watermarker->readPatternPng($result['bytes']));
+        $this->assertFalse($result['record']['zeroWidth']['requested']);
+        $this->assertFalse($result['record']['zeroWidth']['embedded']);
+        $this->assertNull($result['zero_width']);
+        $this->assertNotNull((new DocumentRegistry)->find($result['payload']->docId));
     }
 
     public function test_protect_rejects_unknown_file(): void
