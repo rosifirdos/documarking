@@ -38,6 +38,37 @@
     });
   }
 
+  /* ------------------------ Nav protection dropdown ------------------------ */
+  const proteksiToggle = document.getElementById("nav-proteksi-toggle");
+  const proteksiMenu = document.getElementById("nav-proteksi-menu");
+
+  const setProteksiMenu = (open) => {
+    if (!proteksiToggle || !proteksiMenu) return;
+    proteksiToggle.setAttribute("aria-expanded", String(open));
+    proteksiMenu.hidden = !open;
+  };
+
+  if (proteksiToggle && proteksiMenu) {
+    proteksiToggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setProteksiMenu(proteksiToggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    proteksiMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setProteksiMenu(false));
+    });
+
+    document.addEventListener("click", (event) => {
+      if (proteksiMenu.hidden) return;
+      if (proteksiMenu.contains(event.target) || proteksiToggle.contains(event.target)) return;
+      setProteksiMenu(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setProteksiMenu(false);
+    });
+  }
+
   /* --------------------------- Demo simulator --------------------------- */
   const previewStage = document.getElementById("preview-stage");
   const previewState = document.getElementById("preview-state");
@@ -95,7 +126,7 @@
         floatTitle: "STATUS: TERMANIPULASI",
         floatSub: "Piksel rusak: 1.204 · BER 12.48%",
         bad: true,
-        live: "Simulasi serangan: area edit terdeteksi, BER 12,48 persen, status termanipulasi.",
+        live: "Simulasi perubahan: area edit terdeteksi, BER 12,48 persen, status termanipulasi.",
       },
     },
     document: {
@@ -135,6 +166,25 @@
   let currentMode = "image";
   let currentAttack = "clean";
 
+  const DEMO_CYCLE = [
+    { mode: "image", attack: "clean" },
+    { mode: "image", attack: "attacked" },
+    { mode: "document", attack: "clean" },
+    { mode: "document", attack: "attacked" },
+  ];
+  const CYCLE_INTERVAL_MS = 2500;
+  let cycleIndex = 0;
+  let cycleTimer = null;
+
+  let demoInitialized = false;
+
+  const animateValue = (element) => {
+    if (!element || !demoInitialized) return;
+    element.classList.remove("demo-anim");
+    void element.offsetWidth;
+    element.classList.add("demo-anim");
+  };
+
   const applyDemo = () => {
     const modeState = DEMO_STATES[currentMode];
     const state = modeState ? modeState[currentAttack] : null;
@@ -143,7 +193,10 @@
     previewStage.classList.toggle("is-attacked", state.bad);
 
     demoViews.forEach((view) => {
-      view.hidden = view.dataset.demoView !== currentMode;
+      const active = view.dataset.demoView === currentMode;
+      view.hidden = false;
+      view.classList.toggle("is-active", active);
+      view.setAttribute("aria-hidden", String(!active));
     });
 
     if (previewFile) previewFile.textContent = state.file;
@@ -176,6 +229,22 @@
     if (floatSub) floatSub.textContent = state.floatSub;
     if (liveRegion) liveRegion.textContent = state.live;
 
+    [
+      previewFile,
+      previewState,
+      statStatus,
+      statBer,
+      statExtra,
+      panelTitle,
+      panelFile,
+      demoCtaLabel,
+      demoNote,
+      floatTitle,
+      floatSub,
+    ].forEach(animateValue);
+
+    demoInitialized = true;
+
     demoButtons.forEach((button) => {
       const active = button.dataset.demo === currentAttack;
       button.classList.toggle("is-active", active);
@@ -189,21 +258,68 @@
     });
   };
 
+  const stopCycle = () => {
+    if (cycleTimer !== null) {
+      window.clearInterval(cycleTimer);
+      cycleTimer = null;
+    }
+  };
+
+  const startCycle = () => {
+    stopCycle();
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (DEMO_CYCLE.length < 2) return;
+
+    cycleTimer = window.setInterval(() => {
+      cycleIndex = (cycleIndex + 1) % DEMO_CYCLE.length;
+      const step = DEMO_CYCLE[cycleIndex];
+      currentMode = step.mode;
+      currentAttack = step.attack;
+      applyDemo();
+    }, CYCLE_INTERVAL_MS);
+  };
+
+  const selectStep = (mode, attack) => {
+    currentMode = mode;
+    currentAttack = attack;
+    const idx = DEMO_CYCLE.findIndex((step) => step.mode === mode && step.attack === attack);
+    if (idx >= 0) cycleIndex = idx;
+    applyDemo();
+    startCycle();
+  };
+
   demoButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      currentAttack = button.dataset.demo === "attacked" ? "attacked" : "clean";
-      applyDemo();
+      const attack = button.dataset.demo === "attacked" ? "attacked" : "clean";
+      selectStep(currentMode, attack);
     });
   });
 
   modeButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      currentMode = button.dataset.mode === "document" ? "document" : "image";
-      applyDemo();
+      const mode = button.dataset.mode === "document" ? "document" : "image";
+      selectStep(mode, currentAttack);
     });
   });
 
   applyDemo();
+  startCycle();
+
+  if (previewStage && "IntersectionObserver" in window) {
+    const demoObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            startCycle();
+          } else {
+            stopCycle();
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    demoObserver.observe(previewStage);
+  }
 
   /* --------------------------- Scroll reveal --------------------------- */
   const revealItems = Array.from(document.querySelectorAll(".reveal"));
