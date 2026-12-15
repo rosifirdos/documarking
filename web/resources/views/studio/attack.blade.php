@@ -8,11 +8,12 @@
             <span class="eyebrow eyebrow--tiny">Langkah 02 — Attack Lab</span>
             <h1>Simulasikan manipulasi citra</h1>
             <p>
-                Empat skenario manipulasi diuji langsung pada citra ber-watermark. Setiap perubahan
-                merusak bit LSB sehingga dapat dilokalisasi kembali pada langkah verifikasi.
+                Empat skenario manipulasi diuji langsung pada citra ber-watermark. Langkah ini bisa
+                dipakai sendiri: unggah citra hasil watermark Anda beserta logonya, tanpa perlu
+                melewati langkah 1 lebih dulu.
             </p>
         </div>
-        <a class="btn btn-ghost btn-sm" href="{{ route('studio.embed') }}">Kembali ke langkah 1</a>
+        <a class="btn btn-ghost btn-sm" href="{{ route('studio.embed') }}">Buka langkah 1</a>
     </div>
 
     <div class="studio-grid">
@@ -22,8 +23,77 @@
                 <p>Parameter bawaan sudah dikalibrasi agar kerusakan watermark terdeteksi jelas.</p>
             </div>
 
-            <form class="panel-body" method="POST" action="{{ route('studio.attack.store') }}">
+            <form class="panel-body" method="POST" action="{{ route('studio.attack.store') }}" enctype="multipart/form-data">
                 @csrf
+
+                <div class="field">
+                    <span class="label">Citra ber-watermark</span>
+                    <div class="choice-row">
+                        <label class="choice">
+                            <input type="radio" name="image_source" value="session" @checked(old('image_source', $hasEmbedded ? 'session' : 'upload') === 'session') @disabled(! $hasEmbedded) data-attack-image-source />
+                            <span class="choice-title">Dari sesi</span>
+                            <span class="choice-sub">{{ $hasEmbedded ? 'Hasil langkah 1' : 'Belum ada citra di sesi' }}</span>
+                        </label>
+                        <label class="choice">
+                            <input type="radio" name="image_source" value="upload" @checked(old('image_source', $hasEmbedded ? 'session' : 'upload') === 'upload') data-attack-image-source />
+                            <span class="choice-title">Unggah citra</span>
+                            <span class="choice-sub">PNG ber-watermark milik Anda</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field" data-attack-source="session" @if (! $hasEmbedded) style="display: none;" @endif>
+                    <span class="label">Citra dari sesi</span>
+                    <span class="hint" style="margin-top: 0;">
+                        {{ $hasEmbedded
+                            ? ($state['image']['name'] ?? 'Citra ber-watermark').' — '.($state['image']['width'] ?? '?').' × '.($state['image']['height'] ?? '?').' piksel'
+                            : 'Belum ada citra ber-watermark pada sesi ini.' }}
+                    </span>
+                </div>
+
+                <div class="field" data-attack-source="upload" @if ($hasEmbedded) style="display: none;" @endif>
+                    <label class="label" for="attack-image">Berkas citra ber-watermark</label>
+                    <label class="dropzone" for="attack-image">
+                        <input id="attack-image" name="image" type="file" accept=".png,.jpg,.jpeg,.bmp,.webp" data-file-input />
+                        <span class="dropzone-inner">
+                            <span class="dropzone-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 16V5" />
+                                    <path d="m7.5 9.5 4.5-4.5 4.5 4.5" />
+                                    <path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" />
+                                </svg>
+                            </span>
+                            <span>
+                                <span class="dropzone-title">Pilih citra uji</span>
+                                <span class="dropzone-sub">Hasil langkah 1 atau citra ber-watermark lain</span>
+                            </span>
+                        </span>
+                    </label>
+                    <span class="file-name" data-file-name hidden></span>
+                    <span class="hint">Citra tidak diperkecil agar bit LSB tetap utuh (maksimal {{ number_format((int) config('watermark.max_pixels'), 0, ',', '.') }} piksel).</span>
+                </div>
+
+                <div class="field">
+                    <span class="label">Pola referensi</span>
+                    <div class="choice-row">
+                        <label class="choice">
+                            <input type="radio" name="reference_source" value="session" @checked(old('reference_source', $hasReference ? 'session' : 'logo') === 'session') @disabled(! $hasReference) data-attack-reference />
+                            <span class="choice-title">Dari sesi</span>
+                            <span class="choice-sub">{{ $hasReference ? 'Pola hasil langkah 1' : 'Belum ada pola di sesi' }}</span>
+                        </label>
+                        <label class="choice">
+                            <input type="radio" name="reference_source" value="logo" @checked(old('reference_source', $hasReference ? 'session' : 'logo') === 'logo') data-attack-reference />
+                            <span class="choice-title">Unggah logo</span>
+                            <span class="choice-sub">Pola dibentuk ulang dari logo</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field" data-attack-reference-panel="logo" @if ($hasReference) style="display: none;" @endif>
+                    <label class="label" for="attack-logo">Berkas logo watermark</label>
+                    <input class="input" id="attack-logo" name="logo" type="file" accept=".png,.jpg,.jpeg,.bmp,.webp" />
+                    <span class="hint">Gunakan logo yang sama seperti saat watermark disisipkan; pola dihitung ulang sesuai ukuran citra.</span>
+                </div>
 
                 <div class="field">
                     <span class="label">Skenario</span>
@@ -220,13 +290,28 @@
                     @else
                         <div class="compare">
                             <figure>
-                                <div class="preview-frame">
-                                    <img src="{{ $workspace->url('embedded') }}" alt="Citra ber-watermark sebelum dimanipulasi." />
-                                </div>
-                                <figcaption class="preview-caption">
-                                    <span>Citra ber-watermark</span>
-                                    <span>acuan</span>
-                                </figcaption>
+                                @if ($hasEmbedded)
+                                    <div class="preview-frame">
+                                        <img src="{{ $workspace->url('embedded') }}" alt="Citra ber-watermark sebelum dimanipulasi." />
+                                    </div>
+                                    <figcaption class="preview-caption">
+                                        <span>Citra ber-watermark</span>
+                                        <span>acuan</span>
+                                    </figcaption>
+                                @else
+                                    <div class="empty-preview">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 16V5" />
+                                            <path d="m7.5 9.5 4.5-4.5 4.5 4.5" />
+                                            <path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" />
+                                        </svg>
+                                        <p>Unggah citra ber-watermark di panel kiri untuk mulai menguji serangan.</p>
+                                    </div>
+                                    <figcaption class="preview-caption">
+                                        <span>Citra ber-watermark</span>
+                                        <span>belum ada</span>
+                                    </figcaption>
+                                @endif
                             </figure>
                             <figure>
                                 <div class="empty-preview">

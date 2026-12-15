@@ -38,7 +38,7 @@
             </nav>
 
             @isset($workspace)
-                @if ($workspace->exists('original'))
+                @if ($workspace->exists('original') || $workspace->exists('embedded'))
                     <form class="reset-form" method="POST" action="{{ route('studio.reset') }}">
                         @csrf
                         <button class="btn btn-ghost btn-sm" type="submit">Mulai ulang</button>

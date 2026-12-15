@@ -106,23 +106,27 @@
 
                 <div class="panel-body">
                     @if (isset($state['image']))
-                        <div class="compare">
-                            <figure>
-                                <div class="preview-frame">
-                                    <img src="{{ $workspace->url('original') }}" alt="Citra asli sebelum disisipi watermark." />
-                                </div>
-                                <figcaption class="preview-caption">
-                                    <span>Citra asli</span>
-                                    <span>{{ $state['image']['width'] }} × {{ $state['image']['height'] }}</span>
-                                </figcaption>
-                            </figure>
+                        @php($isImported = (bool) ($state['image']['imported'] ?? false))
+
+                        <div class="compare" @if ($isImported) style="grid-template-columns: 1fr;" @endif>
+                            @unless ($isImported)
+                                <figure>
+                                    <div class="preview-frame">
+                                        <img src="{{ $workspace->url('original') }}" alt="Citra asli sebelum disisipi watermark." />
+                                    </div>
+                                    <figcaption class="preview-caption">
+                                        <span>Citra asli</span>
+                                        <span>{{ $state['image']['width'] }} × {{ $state['image']['height'] }}</span>
+                                    </figcaption>
+                                </figure>
+                            @endunless
                             <figure>
                                 <div class="preview-frame">
                                     <img src="{{ $workspace->url('embedded') }}" alt="Citra setelah disisipi watermark LSB." />
                                 </div>
                                 <figcaption class="preview-caption">
-                                    <span>Ber-watermark</span>
-                                    <span>LSB kanal R</span>
+                                    <span>{{ $isImported ? 'Citra impor' : 'Ber-watermark' }}</span>
+                                    <span>{{ $isImported ? 'dari unggahan langkah 2' : 'LSB kanal R' }}</span>
                                 </figcaption>
                             </figure>
                         </div>
@@ -130,10 +134,14 @@
                         <div class="stat-row">
                             <div class="stat">
                                 <span class="stat-label">PSNR</span>
-                                <span class="stat-value {{ is_null($state['image']['psnr']) ? 'stat-value--good' : '' }}">
-                                    {{ is_null($state['image']['psnr']) ? '∞' : number_format($state['image']['psnr'], 2, ',', '.') . ' dB' }}
+                                <span class="stat-value {{ is_null($state['image']['psnr']) && ! $isImported ? 'stat-value--good' : '' }}">
+                                    @if ($isImported)
+                                        —
+                                    @else
+                                        {{ is_null($state['image']['psnr']) ? '∞' : number_format($state['image']['psnr'], 2, ',', '.') . ' dB' }}
+                                    @endif
                                 </span>
-                                <span class="stat-note">Target &gt; 40 dB</span>
+                                <span class="stat-note">{{ $isImported ? 'tidak diukur untuk citra impor' : 'Target > 40 dB' }}</span>
                             </div>
                             <div class="stat">
                                 <span class="stat-label">Piksel</span>
@@ -142,7 +150,7 @@
                             </div>
                             <div class="stat">
                                 <span class="stat-label">Waktu proses</span>
-                                <span class="stat-value">{{ $state['image']['duration_ms'] ?? 0 }} ms</span>
+                                <span class="stat-value">{{ $isImported ? '—' : ($state['image']['duration_ms'] ?? 0).' ms' }}</span>
                                 <span class="stat-note">{{ $state['image']['name'] ?? '' }}</span>
                             </div>
                         </div>

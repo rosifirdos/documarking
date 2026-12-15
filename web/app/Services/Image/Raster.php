@@ -78,6 +78,31 @@ final class Raster
     }
 
     /**
+     * Tolak citra yang melampaui anggaran piksel.
+     *
+     * Citra yang sudah ber-watermark tidak boleh diperkecil karena penskalaan
+     * merusak bit LSB, sehingga ukurannya dibatasi sejak awal.
+     */
+    public static function guardPixelBudget(GdImage $image, int $maxPixels): void
+    {
+        if ($maxPixels <= 0) {
+            return;
+        }
+
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        if ($width * $height > $maxPixels) {
+            throw new InvalidArgumentException(sprintf(
+                'Citra %d × %d piksel terlalu besar. Maksimal %s piksel agar bit watermark tidak berubah karena penskalaan.',
+                $width,
+                $height,
+                number_format($maxPixels, 0, ',', '.'),
+            ));
+        }
+    }
+
+    /**
      * Perkecil citra bila sisi terpanjang melebihi batas pemrosesan.
      */
     public static function scaleToFit(GdImage $image, int $maxEdge): GdImage

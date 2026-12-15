@@ -19,6 +19,7 @@ final class StudioWorkspace
         'overlay',
         'mask',
         'extracted',
+        'test-reference',
     ];
 
     private const STATE_FILE = 'state.json';

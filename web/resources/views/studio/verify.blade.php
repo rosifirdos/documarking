@@ -8,18 +8,19 @@
             <span class="eyebrow eyebrow--tiny">Langkah 03 — Verifikasi</span>
             <h1>Periksa keaslian &amp; lokalisasi manipulasi</h1>
             <p>
-                Bit LSB diekstrak kembali, lalu dibandingkan dengan pola referensi. Satu bit yang
-                berbeda sudah cukup untuk menyatakan citra tidak lagi utuh.
+                Bit LSB diekstrak kembali, lalu dibandingkan dengan pola referensi. Langkah ini bisa
+                dipakai sendiri: unggah citra uji dan logo yang dipakai saat penyisipan, tanpa perlu
+                melewati langkah 1 dan 2.
             </p>
         </div>
-        <a class="btn btn-ghost btn-sm" href="{{ route('studio.attack') }}">Kembali ke langkah 2</a>
+        <a class="btn btn-ghost btn-sm" href="{{ route('studio.attack') }}">Buka langkah 2</a>
     </div>
 
     <div class="studio-grid">
         <section class="panel" aria-labelledby="verify-form-title">
             <div class="panel-head">
                 <h2 id="verify-form-title">Pilih citra uji</h2>
-                <p>Citra uji wajib memiliki dimensi yang sama persis dengan citra ber-watermark.</p>
+                <p>Citra uji dan pola referensi harus berasal dari watermark yang sama.</p>
             </div>
 
             <form class="panel-body" method="POST" action="{{ route('studio.verify.store') }}" enctype="multipart/form-data">
@@ -29,19 +30,19 @@
                     <span class="label">Sumber citra</span>
                     <div class="choice-row">
                         <label class="choice">
-                            <input type="radio" name="source" value="session" @checked(old('source', 'session') === 'session') data-verify-source />
+                            <input type="radio" name="source" value="session" @checked(old('source', ($hasEmbedded || $hasAttacked) ? 'session' : 'upload') === 'session') @disabled(! $hasEmbedded && ! $hasAttacked) data-verify-source />
                             <span class="choice-title">Dari sesi</span>
-                            <span class="choice-sub">Hasil langkah sebelumnya</span>
+                            <span class="choice-sub">{{ ($hasEmbedded || $hasAttacked) ? 'Hasil langkah sebelumnya' : 'Belum ada citra di sesi' }}</span>
                         </label>
                         <label class="choice">
-                            <input type="radio" name="source" value="upload" @checked(old('source') === 'upload') data-verify-source />
+                            <input type="radio" name="source" value="upload" @checked(old('source', ($hasEmbedded || $hasAttacked) ? 'session' : 'upload') === 'upload') data-verify-source />
                             <span class="choice-title">Unggah berkas</span>
                             <span class="choice-sub">Citra uji dari luar</span>
                         </label>
                     </div>
                 </div>
 
-                <div class="field" data-verify-panel="session">
+                <div class="field" data-verify-panel="session" @if (! $hasEmbedded && ! $hasAttacked) style="display: none;" @endif>
                     <label class="label" for="from">Citra dalam sesi</label>
                     <select class="select" id="from" name="from">
                         @if ($hasEmbedded)
@@ -54,7 +55,7 @@
                     <span class="hint">Memeriksa citra asli ber-watermark seharusnya menghasilkan BER 0%.</span>
                 </div>
 
-                <div class="field" data-verify-panel="upload" style="display: none;">
+                <div class="field" data-verify-panel="upload" @if ($hasEmbedded || $hasAttacked) style="display: none;" @endif>
                     <label class="label" for="verify-image">Berkas citra uji</label>
                     <label class="dropzone" for="verify-image">
                         <input id="verify-image" name="image" type="file" accept=".png,.jpg,.jpeg,.bmp,.webp" data-file-input />
@@ -73,6 +74,29 @@
                         </span>
                     </label>
                     <span class="file-name" data-file-name hidden></span>
+                    <span class="hint">Tanpa penskalaan, agar bit LSB tetap utuh (maksimal {{ number_format((int) config('watermark.max_pixels'), 0, ',', '.') }} piksel).</span>
+                </div>
+
+                <div class="field">
+                    <span class="label">Pola referensi</span>
+                    <div class="choice-row">
+                        <label class="choice">
+                            <input type="radio" name="reference_source" value="session" @checked(old('reference_source', $hasReference ? 'session' : 'logo') === 'session') @disabled(! $hasReference) data-verify-reference />
+                            <span class="choice-title">Dari sesi</span>
+                            <span class="choice-sub">{{ $hasReference ? 'Pola hasil langkah 1' : 'Belum ada pola di sesi' }}</span>
+                        </label>
+                        <label class="choice">
+                            <input type="radio" name="reference_source" value="logo" @checked(old('reference_source', $hasReference ? 'session' : 'logo') === 'logo') data-verify-reference />
+                            <span class="choice-title">Unggah logo</span>
+                            <span class="choice-sub">Pola dibentuk ulang dari logo</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field" data-verify-reference-panel="logo" @if ($hasReference) style="display: none;" @endif>
+                    <label class="label" for="verify-logo">Berkas logo watermark</label>
+                    <input class="input" id="verify-logo" name="logo" type="file" accept=".png,.jpg,.jpeg,.bmp,.webp" />
+                    <span class="hint">Gunakan logo yang sama seperti saat watermark disisipkan; pola dihitung ulang sesuai ukuran citra uji.</span>
                 </div>
 
                 <div class="panel-foot" style="margin: 18px -22px -22px;">
@@ -111,7 +135,7 @@
                                 </svg>
                                 {{ $isVerified ? 'Asli · verified' : 'Termanipulasi' }}
                             </span>
-                            <span class="hint" style="margin:0;">{{ $verification['source'] }} · {{ \Illuminate\Support\Carbon::parse($verification['at'])->format('H:i') }}</span>
+                            <span class="hint" style="margin:0;">{{ $verification['source'] }} · {{ $verification['reference'] ?? 'Pola dari sesi' }} · {{ \Illuminate\Support\Carbon::parse($verification['at'])->format('H:i') }}</span>
                         </div>
 
                         <div class="stat-row">
@@ -177,7 +201,7 @@
                             </figure>
                             <figure>
                                 <div class="preview-frame preview-frame--tall">
-                                    <img src="{{ $workspace->url('reference') }}" alt="Pola watermark referensi." />
+                                    <img src="{{ $workspace->url('test-reference') }}" alt="Pola watermark referensi." />
                                 </div>
                                 <figcaption class="preview-caption">
                                     <span>Referensi</span>
