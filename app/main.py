@@ -1,9 +1,9 @@
 """VeriMark — antarmuka web Streamlit (Fase 5).
 
-Tiga tab sesuai PRD Bab 4:
-1. **Embed**           — unggah citra + logo, sisipkan watermark LSB, unduh PNG.
-2. **Simulate Attack** — uji 4 skenario manipulasi, unduh hasil / kirim ke verifikasi.
-3. **Verify**          — ekstraksi LSB, bandingkan referensi, tampilkan tamper map.
+Tiga langkah sesuai PRD Bab 4:
+1. **Sisipkan watermark**       — unggah citra + logo, sisipkan watermark LSB, unduh PNG.
+2. **Simulasikan manipulasi**   — uji 4 skenario manipulasi, unduh hasil / kirim ke verifikasi.
+3. **Periksa keaslian**         — ekstraksi LSB, bandingkan referensi, tampilkan tamper map.
 
 Seluruh hasil disimpan sebagai PNG ``bytes`` di ``st.session_state`` agar tetap
 ada saat Streamlit me-render ulang halaman.
@@ -48,22 +48,30 @@ LOGO_UPLOAD = "Unggah logo sendiri"
 SESSION_SOURCE = "Pakai citra dari sesi"
 VERIFY_UPLOAD = "Unggah citra uji"
 
-REF_SESSION = "Referensi sesi Embed"
+REF_SESSION = "Referensi dari sesi (langkah 1)"
 REF_SAMPLE = "Logo sampel VeriMark"
 REF_UPLOAD = "Unggah logo referensi"
 
 ATTACK_LABELS = {
-    "deletion": "Deletion — hapus / tutup area",
+    "deletion": "Deletion — tutup area dengan kotak",
     "insertion": "Insertion — tempel objek baru",
-    "brightness": "Brightness / Contrast — ubah global",
-    "noise": "Noise — salt & pepper / Gaussian",
+    "brightness": "Brightness — ubah terang-gelap menyeluruh",
+    "noise": "Noise — bintik acak di seluruh citra",
 }
 ATTACK_LABEL_TO_KIND = {label: kind for kind, label in ATTACK_LABELS.items()}
 
+# Nama pendek untuk judul kecil (caption) agar tidak kepanjangan.
+ATTACK_SHORT = {
+    "deletion": "deletion",
+    "insertion": "insertion",
+    "brightness": "brightness",
+    "noise": "noise",
+}
+
 ATTACK_EXPECTATION = {
-    "deletion": "Kerusakan watermark seharusnya terlokalisasi tepat di area kotak.",
-    "insertion": "Kerusakan watermark seharusnya tepat pada objek yang ditempel.",
-    "brightness": "Kerusakan watermark seharusnya menyebar global ke seluruh citra.",
+    "deletion": "Kerusakan watermark seharusnya terkumpul tepat di area kotak.",
+    "insertion": "Kerusakan watermark seharusnya mengikuti bentuk objek yang ditempel.",
+    "brightness": "Kerusakan watermark seharusnya menyebar rata ke seluruh citra.",
     "noise": "Kerusakan watermark seharusnya tersebar acak di seluruh citra.",
 }
 
@@ -132,6 +140,10 @@ def _init_state() -> None:
 def _read_rgb(uploaded) -> np.ndarray:
     """Baca UploadedFile menjadi array RGB uint8 (H, W, 3)."""
     try:
+        # Streamlit menahan posisi baca berkas antar rerun; kembalikan ke awal
+        # supaya pratinjau dan proses akhirnya membaca data yang sama.
+        if hasattr(uploaded, "seek"):
+            uploaded.seek(0)
         with Image.open(uploaded) as img:
             return np.asarray(img.convert("RGB"), dtype=np.uint8)
     except (UnidentifiedImageError, OSError, ValueError) as exc:
@@ -203,12 +215,12 @@ def _session_sources() -> dict[str, tuple[bytes, str]]:
     """Citra yang tersedia dari sesi, terbaru lebih dulu."""
     sources: dict[str, tuple[bytes, str]] = {}
     if st.session_state.get("attack_png"):
-        sources["Hasil serangan terbaru"] = (
+        sources["Hasil simulasi terbaru"] = (
             st.session_state["attack_png"],
             st.session_state.get("attack_name") or "serangan.png",
         )
     if st.session_state.get("embed_png"):
-        sources["Citra ber-watermark (Embed)"] = (
+        sources["Citra ber-watermark (langkah 1)"] = (
             st.session_state["embed_png"],
             st.session_state.get("embed_name") or "embed.png",
         )
@@ -230,6 +242,27 @@ def _load_source(mode: str, session_key: str, upload, sources) -> tuple[np.ndarr
     return _read_rgb(upload), upload.name
 
 
+def _preview_uploads(image_file, logo_file) -> None:
+    """Pratinjau berkas yang dipilih agar pengguna yakin sebelum memproses."""
+    try:
+        if image_file is not None:
+            st.image(
+                _read_rgb(image_file),
+                caption=f"Citra dipilih: {image_file.name}",
+                width="stretch",
+                alt="Pratinjau citra yang akan diberi watermark.",
+            )
+        if logo_file is not None:
+            st.image(
+                _read_rgb(logo_file),
+                caption=f"Logo: {logo_file.name}",
+                width="content",
+                alt="Pratinjau logo watermark.",
+            )
+    except ValueError:
+        st.caption("Pratinjau tidak tersedia, tetapi berkas tetap bisa diproses.")
+
+
 # --------------------------------------------------------------------------- #
 # Sidebar
 # --------------------------------------------------------------------------- #
@@ -241,7 +274,7 @@ def _render_sidebar() -> None:
               <span class="mark" aria-hidden="true">◆</span>
               <div>
                 <div class="wm">VeriMark</div>
-                <div class="tag">Integritas Bukti Digital</div>
+                <div class="tag">Integritas bukti digital</div>
               </div>
             </div>
             """,
@@ -250,30 +283,30 @@ def _render_sidebar() -> None:
 
         st.markdown("#### Cara kerja")
         st.markdown(
-            "1. **Embed** — sisipkan watermark ke bit LSB kanal merah.\n"
-            "2. **Simulasi** — uji empat skenario manipulasi.\n"
-            "3. **Verifikasi** — ekstraksi LSB, hitung BER, lacak area rusak."
+            "1. **Sisipkan watermark** — citra diberi tanda tanpa terlihat berubah.\n"
+            "2. **Simulasikan manipulasi** — uji empat jenis perubahan.\n"
+            "3. **Periksa keaslian** — lihat status dan lokasi piksel yang rusak."
         )
 
-        with st.expander("Detail metode"):
+        with st.expander("Detail metode", icon=":material/science:"):
             st.markdown(
-                "Logo dibinerisasi dengan **Otsu**, lalu disusun menjadi **pola "
-                "*tiling*** seukuran citra. Satu bit watermark disisipkan per piksel "
-                "ke LSB **kanal R**, sehingga perubahan intensitas maksimal ±1 "
-                "(PSNR ±58 dB) dan lokasi manipulasi dapat dipetakan **per piksel**."
+                "Logo diubah dulu menjadi pola hitam-putih dengan **Otsu**, lalu "
+                "diulang (*tiling*) seukuran citra. Satu bit watermark masuk ke bit "
+                "paling kecil (LSB) **kanal merah** setiap piksel, jadi warnanya hanya "
+                "bergeser ±1 tingkat — tak terlihat mata (PSNR ±58 dB) tapi terbaca mesin."
             )
             st.markdown(
-                "Verifikasi membandingkan watermark hasil ekstraksi dengan pola "
-                "referensi via **XOR**. Satu bit berbeda saja → status "
-                "**TERMANIPULASI**."
+                "Saat verifikasi, watermark dibaca kembali dan dibandingkan dengan pola "
+                "referensi memakai **XOR**. Satu bit berbeda saja sudah cukup untuk "
+                "menyatakan citra **termanipulasi**."
             )
 
-        st.markdown("#### Batasan sistem")
+        st.markdown("#### Yang perlu diperhatikan")
         st.warning(
-            "Wajib disimpan sebagai **PNG**. Kompresi lossy (JPG/WebP) atau "
-            "kompresi platform chat akan merusak LSB dan terdeteksi sebagai "
-            "manipulasi — ini sifat *fragile watermarking*, bukan bug.",
-            icon="⚠️",
+            "Simpan hasil sebagai **PNG**. Kompresi JPG/WebP atau pengiriman lewat "
+            "aplikasi chat akan mengubah bit LSB dan terbaca sebagai manipulasi — itu "
+            "sifat *fragile watermarking*, bukan kesalahan aplikasi.",
+            icon=":material/warning:",
         )
 
         st.markdown("#### Status sesi")
@@ -281,19 +314,24 @@ def _render_sidebar() -> None:
             theme.session_rows(
                 [
                     ("Citra ber-watermark siap", bool(st.session_state.get("embed_png"))),
-                    ("Hasil serangan siap", bool(st.session_state.get("attack_png"))),
-                    ("Hasil verifikasi tersedia", bool(st.session_state.get("verify_status"))),
+                    ("Hasil simulasi siap", bool(st.session_state.get("attack_png"))),
+                    ("Hasil pemeriksaan tersedia", bool(st.session_state.get("verify_status"))),
                 ]
             ),
             unsafe_allow_html=True,
         )
 
-        if st.button("Bersihkan sesi", width="stretch"):
+        if st.button(
+            "Mulai ulang sesi",
+            width="stretch",
+            icon=":material/restart_alt:",
+            help="Hapus semua citra dan hasil yang tersimpan di sesi ini.",
+        ):
             for key in list(SESSION_DEFAULTS) + list(SESSION_WIDGET_KEYS):
                 st.session_state.pop(key, None)
             st.rerun()
 
-        st.caption("VeriMark · Demo akademik fragile watermarking LSB")
+        st.caption("Demo akademik · fragile watermarking LSB")
 
 
 # --------------------------------------------------------------------------- #
@@ -301,28 +339,29 @@ def _render_sidebar() -> None:
 # --------------------------------------------------------------------------- #
 def _render_embed_tab() -> None:
     theme.section(
-        "01 · Registrasi",
+        "Langkah 1 · Registrasi",
         "Sisipkan watermark ke bukti digital",
-        "Pilih citra dan logo. Logo dibinerisasi, di-tiling seukuran citra, lalu "
-        "disisipkan ke bit Least Significant Bit pada kanal merah.",
+        "Pilih citra dan logo watermark. Logo diubah jadi pola hitam-putih, diulang "
+        "seukuran citra, lalu disisipkan ke bit paling kecil tiap piksel — mata tidak "
+        "bisa melihat perbedaannya.",
     )
 
     controls, result = st.columns([1.0, 1.9], gap="large")
 
     with controls:
-        with st.container(border=True):
-            st.markdown("##### Citra & watermark")
+        with st.container(border=True, key="vm-panel-embed"):
+            st.markdown("##### Citra dan watermark")
             image_file = st.file_uploader(
                 "Citra bukti digital",
                 type=UPLOAD_TYPES,
                 key="embed_image",
-                help="Format yang didukung: PNG, JPG, JPEG, BMP, WebP.",
+                help="Format yang didukung: PNG, JPG, JPEG, BMP, atau WebP.",
             )
             logo_mode = st.radio(
                 "Sumber logo watermark",
                 [LOGO_SAMPLE, LOGO_UPLOAD],
                 key="embed_logo_mode",
-                help="Logo hitam-putih dengan latar polos memberi pola paling jelas.",
+                help="Logo hitam-putih dengan latar polos menghasilkan pola paling jelas.",
             )
             logo_file = None
             if logo_mode == LOGO_UPLOAD:
@@ -332,7 +371,14 @@ def _render_embed_tab() -> None:
                     key="embed_logo_file",
                 )
 
-            run = st.button("Embed Watermark", type="primary", width="stretch")
+            _preview_uploads(image_file, logo_file)
+
+            run = st.button(
+                "Sisipkan watermark",
+                type="primary",
+                width="stretch",
+                icon=":material/add_photo_alternate:",
+            )
 
         if run:
             if image_file is None:
@@ -358,6 +404,8 @@ def _render_embed_tab() -> None:
                     # Arahkan tab berikutnya ke citra sesi yang baru dibuat.
                     st.session_state["attack_source_mode"] = SESSION_SOURCE
                     st.session_state["verify_source_mode"] = SESSION_SOURCE
+                    # Referensi verifikasi paling masuk akal adalah pola dari langkah 1.
+                    st.session_state["verify_ref_mode"] = REF_SESSION
                     st.toast("Watermark berhasil disisipkan.", icon="✅")
                 except ValueError as exc:
                     st.error(str(exc))
@@ -366,10 +414,10 @@ def _render_embed_tab() -> None:
         if not st.session_state.get("embed_png"):
             st.markdown(
                 theme.empty_state(
-                    "🖼️",
+                    "🖼",
                     "Belum ada citra ber-watermark",
-                    "Unggah citra di panel kiri lalu klik Embed Watermark. "
-                    "Hasilnya bisa langsung diunduh atau dipakai di tab Simulate Attack.",
+                    "Unggah citra di panel kiri, lalu klik Sisipkan watermark. "
+                    "Hasilnya bisa langsung diunduh atau dipakai di langkah 2.",
                 ),
                 unsafe_allow_html=True,
             )
@@ -387,7 +435,7 @@ def _render_embed_tab() -> None:
         )
         col_b.image(
             watermarked,
-            caption="Setelah embed — perbedaan tak kasat mata",
+            caption="Setelah disisipkan — tak terlihat berbeda",
             width="stretch",
             alt="Pratinjau citra setelah disisipi watermark LSB.",
         )
@@ -426,10 +474,15 @@ def _render_embed_tab() -> None:
             mime=PNG_MIME,
             type="primary",
             width="stretch",
+            icon=":material/download:",
         )
-        st.caption("Jangan simpan ulang sebagai JPG/WebP — kompresi lossy merusak bit LSB.")
+        st.caption(
+            "Simpan sebagai PNG. Jika disimpan ulang sebagai JPG/WebP, kompresi akan "
+            "merusak bit LSB dan citra terbaca sebagai termanipulasi."
+        )
+        st.caption("Langkah berikutnya: buka **Simulasikan manipulasi** untuk menguji ketahanannya.")
 
-        with st.expander("Lihat pola watermark biner yang disisipkan"):
+        with st.expander("Lihat pola watermark yang disisipkan"):
             logo_preview = _read_rgb_bytes(st.session_state["embed_logo_png"])
             ref_mask = _mask_from_png(st.session_state["embed_ref_png"])
             c1, c2 = st.columns([1, 2])
@@ -441,7 +494,7 @@ def _render_embed_tab() -> None:
             )
             c2.image(
                 ref_mask * 255,
-                caption="Pola tiling biner yang dipetakan ke kanal R",
+                caption="Pola biner yang diulang ke seluruh kanal merah",
                 width="stretch",
                 alt="Pola watermark biner hasil tiling.",
             )
@@ -515,17 +568,17 @@ def _attack_params_ui(kind: str, width: int, height: int) -> dict:
 
 def _render_attack_tab() -> None:
     theme.section(
-        "02 · Simulasi",
-        "Uji ketahanan dengan manipulasi",
-        "Jalankan empat skenario serangan pada citra ber-watermark. Bandingkan "
-        "sebelum/sesudah, unduh untuk laporan, atau kirim langsung ke Verifikasi.",
+        "Langkah 2 · Simulasi",
+        "Uji apa yang terjadi saat citra diubah",
+        "Pilih satu dari empat jenis manipulasi. Tiap jenis merusak watermark dengan "
+        "pola berbeda — pola itulah yang dilacak pada langkah 3.",
     )
 
     sources = _session_sources()
     controls, result = st.columns([1.0, 1.9], gap="large")
 
     with controls:
-        with st.container(border=True):
+        with st.container(border=True, key="vm-panel-attack"):
             st.markdown("##### Sumber citra")
             source_options = ([SESSION_SOURCE] if sources else []) + ["Unggah citra ber-watermark"]
             source_mode = st.radio(
@@ -550,7 +603,7 @@ def _render_attack_tab() -> None:
             else:
                 width = height = 512
 
-            st.markdown("##### Jenis serangan")
+            st.markdown("##### Jenis manipulasi")
             kind_label = st.radio(
                 "Manipulasi",
                 list(ATTACK_LABELS.values()),
@@ -560,7 +613,12 @@ def _render_attack_tab() -> None:
             kind = ATTACK_LABEL_TO_KIND[kind_label]
             params = _attack_params_ui(kind, width, height)
 
-            run = st.button("Jalankan Serangan", type="primary", width="stretch")
+            run = st.button(
+                "Jalankan simulasi",
+                type="primary",
+                width="stretch",
+                icon=":material/play_arrow:",
+            )
 
         if run:
             if source_image is None:
@@ -581,8 +639,8 @@ def _render_attack_tab() -> None:
                     st.session_state["attack_seconds"] = elapsed
                     st.session_state["attack_changed"] = changed
                     st.session_state["verify_source_mode"] = SESSION_SOURCE
-                    st.session_state["verify_session_pick"] = "Hasil serangan terbaru"
-                    st.toast("Serangan diterapkan.", icon="🧪")
+                    st.session_state["verify_session_pick"] = "Hasil simulasi terbaru"
+                    st.toast("Manipulasi diterapkan.", icon="🧪")
                 except ValueError as exc:
                     st.error(str(exc))
 
@@ -592,8 +650,8 @@ def _render_attack_tab() -> None:
                 theme.empty_state(
                     "🧪",
                     "Belum ada hasil simulasi",
-                    "Pilih sumber citra dan jenis serangan, lalu klik Jalankan Serangan. "
-                    "Hasilnya bisa dikirim ke tab Verify untuk dilihat tamper map-nya.",
+                    "Pilih sumber citra dan jenis manipulasi, lalu klik Jalankan simulasi. "
+                    "Hasilnya bisa langsung dikirim ke langkah 3.",
                 ),
                 unsafe_allow_html=True,
             )
@@ -606,15 +664,15 @@ def _render_attack_tab() -> None:
         col_a, col_b = st.columns(2)
         col_a.image(
             before,
-            caption="Sebelum serangan",
+            caption="Sebelum manipulasi",
             width="stretch",
-            alt="Citra ber-watermark sebelum serangan.",
+            alt="Citra ber-watermark sebelum manipulasi.",
         )
         col_b.image(
             after,
-            caption=f"Setelah {ATTACK_LABELS.get(kind, kind)}",
+            caption=f"Setelah {ATTACK_SHORT.get(kind, kind)}",
             width="stretch",
-            alt="Citra setelah disimulasikan serangan.",
+            alt="Citra setelah disimulasikan manipulasi.",
         )
 
         st.markdown(
@@ -644,21 +702,29 @@ def _render_attack_tab() -> None:
         c1, c2 = st.columns(2)
         with c1:
             st.download_button(
-                "Unduh citra termanipulasi",
+                "Unduh citra hasil",
                 data=st.session_state["attack_png"],
                 file_name=st.session_state.get("attack_name") or "serangan.png",
                 mime=PNG_MIME,
                 width="stretch",
+                icon=":material/download:",
             )
         with c2:
-            if st.button("Kirim ke Verifikasi", type="primary", width="stretch"):
+            if st.button(
+                "Periksa hasil ini",
+                type="primary",
+                width="stretch",
+                icon=":material/search:",
+            ):
                 st.session_state["pending_verify_png"] = st.session_state["attack_png"]
                 st.session_state["pending_verify_name"] = st.session_state.get("attack_name")
                 st.session_state["verify_source_mode"] = SESSION_SOURCE
-                st.session_state["verify_session_pick"] = "Hasil serangan terbaru"
-                st.toast("Citra dikirim ke tab Verify.", icon="➡️")
+                st.session_state["verify_session_pick"] = "Hasil simulasi terbaru"
+                st.toast("Citra dikirim ke langkah 3.", icon="➡️")
 
-        st.caption("Buka tab **Verify** dan pilih sumber *Pakai citra dari sesi* untuk memeriksa hasil ini.")
+        st.caption(
+            "Buka langkah **Periksa keaslian** untuk melihat peta piksel yang berubah."
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -673,13 +739,14 @@ def _resolve_reference(mode: str, image: np.ndarray, upload) -> tuple[np.ndarray
         if ref_png:
             reference = _mask_from_png(ref_png)
             if reference.shape == shape:
-                return reference, ref_png, "Referensi tersimpan dari sesi Embed"
+                return reference, ref_png, "Referensi tersimpan dari langkah 1"
         logo_png = st.session_state.get("embed_logo_png")
         if logo_png:
             reference = prepare_watermark(_read_rgb_bytes(logo_png), shape)
-            return reference, _mask_to_png(reference), "Logo sesi Embed (di-tiling ulang)"
+            return reference, _mask_to_png(reference), "Logo dari langkah 1 (diulang ulang)"
         raise ValueError(
-            "Referensi sesi belum tersedia. Lakukan Embed terlebih dahulu atau pilih logo sampel."
+            "Referensi sesi belum tersedia. Sisipkan watermark di langkah 1 dulu, "
+            "atau pilih logo sampel."
         )
 
     if mode == REF_SAMPLE:
@@ -694,17 +761,18 @@ def _resolve_reference(mode: str, image: np.ndarray, upload) -> tuple[np.ndarray
 
 def _render_verify_tab() -> None:
     theme.section(
-        "03 · Verifikasi",
-        "Periksa keaslian & lokasi manipulasi",
-        "Watermark diekstraksi dari LSB kanal merah dan dibandingkan dengan pola "
-        "referensi. Selisih satu bit pun menandai citra sebagai termanipulasi.",
+        "Langkah 3 · Verifikasi",
+        "Periksa keaslian dan temukan area yang berubah",
+        "Watermark dibaca ulang dari citra uji, dibandingkan dengan referensi, lalu "
+        "setiap piksel yang tidak cocok ditandai. Satu bit berbeda sudah cukup untuk "
+        "menyatakan citra termanipulasi.",
     )
 
     sources = _session_sources()
     controls, result = st.columns([1.0, 1.9], gap="large")
 
     with controls:
-        with st.container(border=True):
+        with st.container(border=True, key="vm-panel-verify"):
             st.markdown("##### Citra uji")
             source_options = ([SESSION_SOURCE] if sources else []) + [VERIFY_UPLOAD]
             source_mode = st.radio(
@@ -714,7 +782,7 @@ def _render_verify_tab() -> None:
             if source_mode == SESSION_SOURCE:
                 st.selectbox("Citra sesi", list(sources.keys()), key="verify_session_pick")
                 if st.session_state.get("pending_verify_png"):
-                    st.success("Citra terbaru dari Simulate Attack sudah tersedia.", icon="➡️")
+                    st.success("Citra terbaru dari langkah 2 sudah tersedia.", icon="➡️")
             else:
                 upload = st.file_uploader(
                     "Citra uji (PNG/BMP disarankan)", type=UPLOAD_TYPES, key="verify_upload"
@@ -741,12 +809,17 @@ def _render_verify_tab() -> None:
                 )
 
             skip_logo = st.checkbox(
-                "Verifikasi tanpa logo referensi",
+                "Hanya tampilkan pola watermark (tanpa membandingkan)",
                 key="verify_skip_logo",
-                help="Hanya menampilkan pola LSB yang terekstraksi, tanpa menghitung BER.",
+                help="Berguna untuk melihat pola LSB apa adanya, tanpa menghitung BER.",
             )
 
-            run = st.button("Verifikasi Integritas", type="primary", width="stretch")
+            run = st.button(
+                "Periksa keaslian",
+                type="primary",
+                width="stretch",
+                icon=":material/verified_user:",
+            )
 
         if run:
             try:
@@ -809,10 +882,10 @@ def _render_verify_tab() -> None:
         if not st.session_state.get("verify_status"):
             st.markdown(
                 theme.empty_state(
-                    "🔎",
-                    "Belum ada hasil verifikasi",
-                    "Pilih citra uji dan referensi, lalu klik Verifikasi Integritas. "
-                    "Alur tercepat: Embed → Simulate Attack → Kirim ke Verifikasi.",
+                    "🔍",
+                    "Belum ada hasil pemeriksaan",
+                    "Pilih citra uji dan referensi, lalu klik Periksa keaslian. "
+                    "Alur tercepat: langkah 1 → 2 → 3.",
                 ),
                 unsafe_allow_html=True,
             )
@@ -868,9 +941,9 @@ def _render_raw_extraction() -> None:
         unsafe_allow_html=True,
     )
     st.info(
-        "Nonaktifkan opsi **Verifikasi tanpa logo referensi** untuk menghitung "
-        "BER dan menampilkan tamper map.",
-        icon="ℹ️",
+        "Matikan opsi **Hanya tampilkan pola watermark (tanpa membandingkan)** untuk "
+        "menghitung BER dan melihat peta kerusakan.",
+        icon=":material/info:",
     )
 
 
@@ -882,13 +955,13 @@ def _render_verification_result() -> None:
     name = st.session_state.get("verify_name") or "citra uji"
 
     if verified:
-        title = "ASLI — Verified"
-        subtitle = f"Watermark utuh 100% pada {name}. Tidak ada bit yang berubah dari referensi."
+        title = "ASLI — tidak ada perubahan"
+        subtitle = f"Seluruh bit watermark pada {name} masih sama dengan referensi."
     else:
-        title = "TERMANIPULASI — Tampered"
+        title = "TERMANIPULASI — ada piksel berubah"
         subtitle = (
             f"{_fmt_int(damaged)} dari {_fmt_int(total)} piksel ({ber:.3f}%) berbeda dari "
-            f"referensi pada {name}. Area rusak ditandai merah pada tamper map."
+            f"referensi pada {name}. Area rusak ditandai merah di peta kerusakan."
         )
 
     st.markdown(theme.status_badge(verified, title, subtitle), unsafe_allow_html=True)
@@ -905,7 +978,7 @@ def _render_verification_result() -> None:
         theme.metric_row(
             [
                 {
-                    "label": "Tamper rate / BER",
+                    "label": "Bagian rusak (BER)",
                     "value": f"{ber:.3f}",
                     "unit": "%",
                     "hint": "0% berarti seluruh bit watermark cocok.",
@@ -935,35 +1008,36 @@ def _render_verification_result() -> None:
     col_a, col_b, col_c = st.columns(3)
     col_a.image(
         _mask_from_png(st.session_state["verify_ref_png"]) * 255,
-        caption="Watermark referensi",
+        caption="Pola referensi",
         width="stretch",
         alt="Pola watermark referensi untuk perbandingan.",
     )
     col_b.image(
         _mask_from_png(st.session_state["verify_extracted_png"]) * 255,
-        caption="Watermark terekstraksi",
+        caption="Pola dari citra uji",
         width="stretch",
         alt="Pola watermark yang diekstraksi dari citra uji.",
     )
     col_c.image(
         _read_rgb_bytes(st.session_state["verify_overlay_png"]),
-        caption="Tamper map (merah = rusak)",
+        caption="Peta kerusakan (merah = berubah)",
         width="stretch",
         alt="Citra uji dengan overlay merah pada piksel yang berubah.",
     )
 
     st.download_button(
-        "Unduh tamper map PNG",
+        "Unduh peta kerusakan (PNG)",
         data=st.session_state["verify_overlay_png"],
         file_name=_out_name(st.session_state.get("verify_name"), "_tamper_map"),
         mime=PNG_MIME,
         width="stretch",
+        icon=":material/download:",
     )
 
     if not verified:
         st.caption(
-            "Pola referensi dan hasil ekstraksi dapat dibandingkan berdampingan: "
-            "area yang tampak berbeda adalah lokasi manipulasi."
+            "Bandingkan pola referensi dengan pola hasil ekstraksi: bagian yang berbeda "
+            "adalah lokasi manipulasi."
         )
 
 
@@ -975,7 +1049,7 @@ def _render_footer() -> None:
         """
         <div class="vm-footer">
           <span>VeriMark · <code>fragile watermarking</code> LSB kanal R</span>
-          <span>Ekspor wajib <code>.png</code> · demo akademik</span>
+          <span>Simpan hasil sebagai <code>.png</code> · demo akademik</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -994,7 +1068,9 @@ def main() -> None:
     _render_sidebar()
     theme.hero()
 
-    tab_embed, tab_attack, tab_verify = st.tabs(["Embed", "Simulate Attack", "Verify"])
+    tab_embed, tab_attack, tab_verify = st.tabs(
+        ["1. Sisipkan watermark", "2. Simulasikan manipulasi", "3. Periksa keaslian"]
+    )
     with tab_embed:
         _render_embed_tab()
     with tab_attack:
