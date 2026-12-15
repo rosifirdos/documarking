@@ -1,5 +1,0 @@
-numpy
-Pillow
-opencv-python
-streamlit
-pytest==8.3.5  # pytest 9.x masih bug di session start (internal error)

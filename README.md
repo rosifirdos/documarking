@@ -2,102 +2,90 @@
 
 Aplikasi web untuk menjaga **integritas & keaslian citra digital** menggunakan *invisible fragile watermarking* berbasis **Least Significant Bit (LSB)** pada ranah spasial, lengkap dengan simulator uji serangan dan pemetaan lokasi manipulasi (*tamper localization*).
 
-> Dokumen acuan: [`PRD.md`](PRD.md) · Rencana pengerjaan: [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md)
+> Dokumen acuan: [`PRD.md`](PRD.md) · Desain antarmuka: [`DESIGN.md`](DESIGN.md) · Rencana migrasi: [`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md)
 
 ## Fitur Utama
 
 | Modul | Kemampuan |
 | :--- | :--- |
-| **Watermark Embedder** | Penyisipan logo watermark biner (di-*tiling* seukuran citra) ke bit LSB piksel |
+| **Watermark Embedder** | Penyisipan logo watermark biner (di-*tiling* seukuran citra) ke bit LSB kanal merah |
 | **Watermark Detector** | Ekstraksi LSB, hitung Tamper Rate / BER, status ASLI vs TERMANIPULASI |
 | **Attack Simulator** | 4 skenario: deletion, insertion, brightness/contrast, noise |
 | **Tamper Map** | Overlay merah pada area watermark yang rusak |
 
 ## Antarmuka Aplikasi
 
-Aplikasi memiliki tiga tab yang saling terhubung:
+Aplikasi Laravel memiliki satu halaman landing dan tiga langkah studio:
 
-| Tab | Alur |
+| Halaman | Alur |
 | :--- | :--- |
-| **Embed** | Unggah citra + logo → tiling & sisip LSB → pratinjau berdampingan + PSNR → unduh `.png`. |
-| **Simulate Attack** | Pakai citra dari sesi Embed → pilih deletion / insertion / brightness / noise → unduh atau **Kirim ke Verifikasi**. |
-| **Verify** | Pilih citra uji + referensi → status **ASLI / TERMANIPULASI**, BER, dan tamper map 3-panel. |
+| **`/`** | Landing page kampanye edukasi HAKI; tombol aksi menuju studio. |
+| **`/studio`** | Unggah citra + logo → tiling & sisip LSB → pratinjau berdampingan + PSNR → unduh `.png`. |
+| **`/studio/serangan`** | Pakai citra dari sesi → pilih deletion / insertion / brightness / noise → lihat BER & tamper map. |
+| **`/studio/verifikasi`** | Pilih citra dari sesi atau unggah → status **ASLI / TERMANIPULASI**, BER, overlay, dan perbandingan watermark. |
 
-Hasil antar-tab disimpan sebagai PNG `bytes` di `st.session_state`, sehingga tidak
-hilang saat Streamlit me-render ulang halaman. Opsi **Referensi sesi Embed**
-menjamin pola watermark yang dipakai saat verifikasi identik dengan saat embed.
+Artefak antar-langkah disimpan sebagai PNG di `storage/app/workspace/{sesi}/`, sehingga
+alur tetap konsisten meskipun halaman dimuat ulang. Pola referensi disimpan sebagai
+bit mentah (`reference.bits`), menjamin verifikasi memakai pola yang sama persis
+dengan saat penyisipan.
 
-Tampilan memakai tema gelap kustom: token desain & komponen ada di
-[`app/theme.py`](app/theme.py), sedangkan warna dasar Streamlit diatur di
-[`.streamlit/config.toml`](.streamlit/config.toml).
+## Menjalankan
+
+Butuh **PHP 8.4+** dengan ekstensi GD, serta Composer.
+
+```bash
+cd web
+composer install
+cp .env.example .env   # Windows: copy .env.example .env
+php artisan key:generate
+php artisan serve
+```
+
+Buka <http://127.0.0.1:8000>.
+
+Tidak diperlukan database: sesi, cache, dan antrean memakai driver `file`
+(lihat `.env`). PNG hasil proses disimpan sementara di `storage/app/workspace`
+dan dibersihkan otomatis setelah 24 jam.
 
 ## Teknologi
 
-- Python 3.10+ · NumPy · Pillow · OpenCV · Streamlit
+- **Bahasa & framework:** PHP 8.4 · Laravel 13.46 · Blade
+- **Pemrosesan citra:** GD 2.1 (`imagecreatefromstring`, PNG lossless, tanpa driver eksternal)
+- **Penyimpanan:** berkas saja — sesi `file`, cache `file`, artefak PNG + JSON per sesi
+- **Pengujian:** PHPUnit 12 + `laravel/pint`
 
-## Catatan Simulator Serangan
-
-- **Brightness/contrast** memakai default `alpha=1.5`, `beta=25` yang sengaja cukup kuat agar mayoritas bit LSB kanal R berubah (BER ±66%), sesuai target Fase 3. Efek visualnya memang mencolok (banyak piksel ter-*clip*) — bukan bug.
-- **Noise** punya dua mode: `salt_pepper` (`amount` = proporsi piksel yang diubah) dan `gaussian` (`sigma` eksplisit; bila kosong, `sigma = amount × 255`).
-- Semua serangan bekerja langsung pada array NumPy (tanpa re-encode JPEG), tidak memutasi citra input, dan menerima warna dalam urutan **RGB**.
-
-## Cara Menjalankan
+## Pengujian
 
 ```bash
-# 1. Clone repo
-git clone https://github.com/rosifirdos/documarking.git
-cd documarking
-
-# 2. Siapkan environment
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # Linux/macOS
-
-# 3. Install dependensi
-pip install -r requirements.txt
-
-# 4. Jalankan aplikasi
-streamlit run app/main.py
+cd web
+php artisan test --compact
 ```
 
-> **Catatan:** Sistem ini mewajibkan ekspor `.png` (lossless). Menyimpan ulang ke `.jpg` akan merusak watermark dan terdeteksi sebagai manipulasi — ini batasan yang memang disengaja oleh metode LSB fragile watermarking.
+`tests/Feature/StudioFlowTest.php` menguji: penyisipan LSB dengan PSNR > 40 dB,
+penolakan format berkas, keempat jenis serangan, verifikasi citra utuh (BER 0%),
+verifikasi citra termanipulasi, penolakan dimensi yang tidak cocok, dan reset sesi.
 
-## Pengujian & Laporan Hasil
+Hasil pengukuran pada mesin pengembangan:
 
-Seluruh matriks uji PRD Bab 8 (tanpa serangan + 4 skenario serangan) dan
-benchmark NFR-2 tersedia sebagai assertion otomatis:
+| Metrik | Hasil |
+| :--- | :--- |
+| PSNR citra 640 × 480 | 55,62 dB |
+| PSNR citra 1024 × 1024 | 55,98 dB |
+| Embed 1024 × 1024 | ± 280 ms (target < 2 detik) |
+| Verifikasi 1024 × 1024 | ± 50 ms |
+| BER citra utuh | 0,00% (VERIFIED) |
+| BER deletion (area tengah 25%) | ± 4% (TAMPERED) |
 
-```bash
-# Matriks uji + benchmark
-pytest tests/test_attack_matrix.py -v
+> Sistem mewajibkan ekspor `.png` (lossless). Menyimpan ulang ke `.jpg` akan
+> merusak watermark dan terdeteksi sebagai manipulasi — batasan yang memang
+> disengaja oleh metode LSB fragile watermarking.
 
-# Seluruh suite (118 test)
-pytest
-```
+## Riwayat Implementasi
 
-Laporan hasil pengujian untuk laporan akhir ada di
-[`docs/hasil_pengujian.md`](docs/hasil_pengujian.md) lengkap dengan tabel
-PSNR/BER per skenario, benchmark waktu, dan bukti visual tamper map. Angka di
-dalamnya dihasilkan otomatis oleh:
+Versi awal proyek ini dibangun dengan Python, NumPy, Pillow, OpenCV, dan Streamlit.
+Implementasi tersebut sudah dipensiunkan setelah migrasi ke Laravel selesai;
+rincian keputusan dan hasil benchmark-nya terdokumentasi di
+[`IMPLEMENTATION_PLAN_LARAVEL.md`](IMPLEMENTATION_PLAN_LARAVEL.md). Laporan hasil
+pengujian versi lama tetap diarsipkan di
+[`docs/hasil_pengujian.md`](docs/hasil_pengujian.md).
 
-```bash
-python scripts/generate_report.py
-```
-
-Skrip tersebut menjalankan harness `tools/attack_matrix.py` pada 4 citra uji
-deterministik (512×512 dan 1024×1024) dengan watermark
-`assets/sample_logo.png`, lalu menulis ulang laporan Markdown, angka mentah
-(`docs/hasil_pengujian.json`), dan screenshot ke `docs/screenshots/`. Test
-`test_documented_numbers_match_current_run` memastikan angka yang
-terdokumentasi tetap sinkron dengan implementasi saat ini.
-
-## Status
-
-✅ **Fase 0–6 selesai** — core watermarking, detector, simulator serangan,
-tamper map, antarmuka web 3 tab, serta matriks uji otomatis dan dokumentasi
-hasil pengujian.
-
-Hasil ringkas pada mesin pengujian: PSNR 55.89–56.26 dB (target > 40 dB),
-BER 0% untuk citra utuh, tamper localization presisi (BER luar area = 0%),
-brightness global (BER 62.55–72.68%), dan embed+extract 1024² ± 5 ms
-(target < 2 detik).
